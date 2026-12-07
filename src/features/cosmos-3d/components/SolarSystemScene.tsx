@@ -15,14 +15,14 @@ import { SunMesh } from "./SunMesh";
 function SimulationTicker() {
   const accumulatorRef = useRef(0);
 
-  // Sinkronisasi saat user klik Reset ke LIVE
+  // Sinkronisasi langsung saat user loncat tanggal (Time Machine) atau klik LIVE
   useEffect(() => {
-    let prevTimeMs = useCosmosStore.getState().simulationTimeMs;
+    let prevTick = useCosmosStore.getState().timeJumpTick;
     const unsub = useCosmosStore.subscribe((state) => {
-      if (Math.abs(state.simulationTimeMs - prevTimeMs) > 2_000 && state.timeScale === 1) {
+      if (state.timeJumpTick !== prevTick) {
         simulationClock.syncPositions(state.simulationTimeMs);
+        prevTick = state.timeJumpTick;
       }
-      prevTimeMs = state.simulationTimeMs;
     });
     return unsub;
   }, []);

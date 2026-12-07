@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, Suspense, useEffect, type ReactNode } from "react";
+import { Component, Suspense, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { AdaptiveDpr, Preload } from "@react-three/drei";
 import * as THREE from "three";
@@ -43,27 +43,6 @@ class WebGLErrorBoundary extends Component<
 
 export function CosmosCanvas() {
   const quality = useCosmosStore((s) => s.quality);
-  const resetCameraOverview = useCosmosStore((s) => s.resetCameraOverview);
-  const togglePlay = useCosmosStore((s) => s.togglePlay);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement
-      ) {
-        return;
-      }
-      if (e.key === "Escape") {
-        resetCameraOverview();
-      } else if (e.code === "Space") {
-        e.preventDefault();
-        togglePlay();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [resetCameraOverview, togglePlay]);
 
   return (
     <WebGLErrorBoundary>

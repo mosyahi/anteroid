@@ -40,6 +40,12 @@ export function CameraRig() {
       return;
     }
 
+    if (selectedBodyId === "asteroid-belt") {
+      lastTrackedPosRef.current = null;
+      void controls.setLookAt(37, 14, 24, 34, 0, 0, true);
+      return;
+    }
+
     const body = CELESTIAL_BODY_MAP[selectedBodyId];
     const targetPos = simulationClock.positions[selectedBodyId].clone();
     lastTrackedPosRef.current = targetPos.clone();
@@ -78,7 +84,14 @@ export function CameraRig() {
   // Ikuti pergerakan orbit planet yang sedang dipilih tanpa mengunci kontrol bebas user
   useFrame(() => {
     const controls = controlsRef.current;
-    if (!controls || !selectedBodyId || selectedBodyId === "sun") return;
+    if (
+      !controls ||
+      !selectedBodyId ||
+      selectedBodyId === "sun" ||
+      selectedBodyId === "asteroid-belt"
+    ) {
+      return;
+    }
 
     const currentPos = simulationClock.positions[selectedBodyId];
     if (!currentPos) return;

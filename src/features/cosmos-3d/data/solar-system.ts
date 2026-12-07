@@ -10,6 +10,51 @@ export type CelestialBodyId =
   | "uranus"
   | "neptune";
 
+export type FocusTargetId = CelestialBodyId | "asteroid-belt";
+
+export interface FocusTargetInfo {
+  id: FocusTargetId;
+  nameId: string;
+  nameEn: string;
+  category: string;
+  accentColor: string;
+  tagline: string;
+  description: string;
+  nasaQuery: string;
+  facts: {
+    diameterKm: number;
+    distanceFromSunAu: number;
+    distanceFromSunMillionKm: number;
+    surfaceGravityMs2: number;
+    meanTempC: string;
+    moonsCount: number;
+    dayLengthText: string;
+    yearLengthText: string;
+  };
+}
+
+export const ASTEROID_BELT_INFO: FocusTargetInfo = {
+  id: "asteroid-belt",
+  nameId: "Sabuk Asteroid",
+  nameEn: "Main Asteroid Belt",
+  category: "Zona Puing Tata Surya",
+  accentColor: "#94a3b8",
+  tagline: "Jutaan batuan purba sisa pembentukan planet antara Mars & Jupiter",
+  description:
+    "Wilayah berbentuk torus di antara orbit Mars dan Jupiter yang dihuni jutaan batuan & logam purba berusia 4,6 miliar tahun. Objek terbesarnya adalah planet kerdil Ceres (diameter ~940 km). Gravitasi raksasa Jupiter mencegah batuan ini menyatu menjadi planet.",
+  nasaQuery: "asteroid belt ceres vesta dawn",
+  facts: {
+    diameterKm: 939, // Ceres
+    distanceFromSunAu: 2.7,
+    distanceFromSunMillionKm: 404,
+    surfaceGravityMs2: 0.28, // Ceres
+    meanTempC: "-73 s/d -108 °C",
+    moonsCount: 0,
+    dayLengthText: "9 jam 4 menit (Ceres)",
+    yearLengthText: "3,5 – 6 tahun Bumi",
+  },
+};
+
 export interface CelestialBodyData {
   id: CelestialBodyId;
   nameId: string;
@@ -365,3 +410,14 @@ export const CELESTIAL_BODY_MAP: Record<CelestialBodyId, CelestialBodyData> =
 export const HELIOCENTRIC_PLANETS = CELESTIAL_BODIES.filter(
   (b) => b.id !== "sun" && !b.parentId
 );
+
+export const ALL_FOCUS_TARGETS: readonly FocusTargetInfo[] = [
+  ...CELESTIAL_BODIES.slice(0, 6), // Sun -> Mars
+  ASTEROID_BELT_INFO,
+  ...CELESTIAL_BODIES.slice(6), // Jupiter -> Neptune
+];
+
+export function getFocusTargetInfo(id: FocusTargetId): FocusTargetInfo {
+  if (id === "asteroid-belt") return ASTEROID_BELT_INFO;
+  return CELESTIAL_BODY_MAP[id];
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import type { CelestialBodyId } from "../data/solar-system";
+import type { FocusTargetId } from "../data/solar-system";
 
 export type RenderQuality = "high" | "eco";
 
@@ -14,24 +14,28 @@ export const TIME_SCALE_PRESETS = [
 ] as const;
 
 interface CosmosState {
-  selectedBodyId: CelestialBodyId | null;
-  hoveredBodyId: CelestialBodyId | null;
+  selectedBodyId: FocusTargetId | null;
+  hoveredBodyId: FocusTargetId | null;
   simulationTimeMs: number;
   timeScale: number;
   isPlaying: boolean;
+  isLiveMode: boolean;
+  timeJumpTick: number;
   showOrbits: boolean;
   showLabels: boolean;
+  hudVisible: boolean;
   quality: RenderQuality;
   cameraResetTick: number;
 
-  selectBody: (id: CelestialBodyId | null) => void;
-  setHoveredBody: (id: CelestialBodyId | null) => void;
+  selectBody: (id: FocusTargetId | null) => void;
+  setHoveredBody: (id: FocusTargetId | null) => void;
   setTimeScale: (scale: number) => void;
   togglePlay: () => void;
   resetToLive: () => void;
-  advanceSimulationTime: (deltaSeconds: number) => void;
+  jumpToDate: (timestampMs: number) => void;
   toggleOrbits: () => void;
   toggleLabels: () => void;
+  toggleHudVisible: () => void;
   setQuality: (quality: RenderQuality) => void;
   resetCameraOverview: () => void;
 }
@@ -42,31 +46,46 @@ export const useCosmosStore = create<CosmosState>((set) => ({
   simulationTimeMs: Date.now(),
   timeScale: 1,
   isPlaying: true,
+  isLiveMode: true,
+  timeJumpTick: 0,
   showOrbits: true,
   showLabels: true,
+  hudVisible: true,
   quality: "high",
   cameraResetTick: 0,
 
   selectBody: (id) => set({ selectedBodyId: id }),
   setHoveredBody: (id) => set({ hoveredBodyId: id }),
-  setTimeScale: (scale) => set({ timeScale: scale, isPlaying: true }),
-  togglePlay: () => set((state) => ({ isPlaying: !state.isPlaying })),
+  setTimeScale: (scale) =>
+    set((state) => ({
+      timeScale: scale,
+      isPlaying: true,
+      isLiveMode: scale === 1 ? state.isLiveMode : false,
+    })),
+  togglePlay: () =>
+    set((state) => ({
+      isPlaying: !state.isPlaying,
+      isLiveMode: !state.isPlaying ? state.isLiveMode : false,
+    })),
   resetToLive: () =>
-    set({
+    set((state) => ({
       simulationTimeMs: Date.now(),
       timeScale: 1,
       isPlaying: true,
-    }),
-  advanceSimulationTime: (deltaSeconds) =>
-    set((state) => {
-      if (!state.isPlaying) return state;
-      return {
-        simulationTimeMs:
-          state.simulationTimeMs + deltaSeconds * 1000 * state.timeScale,
-      };
-    }),
+      isLiveMode: true,
+      timeJumpTick: state.timeJumpTick + 1,
+    })),
+  jumpToDate: (timestampMs) =>
+    set((state) => ({
+      simulationTimeMs: timestampMs,
+      timeScale: 1,
+      isPlaying: false,
+      isLiveMode: false,
+      timeJumpTick: state.timeJumpTick + 1,
+    })),
   toggleOrbits: () => set((state) => ({ showOrbits: !state.showOrbits })),
   toggleLabels: () => set((state) => ({ showLabels: !state.showLabels })),
+  toggleHudVisible: () => set((state) => ({ hudVisible: !state.hudVisible })),
   setQuality: (quality) => set({ quality }),
   resetCameraOverview: () =>
     set((state) => ({
