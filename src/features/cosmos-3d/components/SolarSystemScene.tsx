@@ -8,6 +8,7 @@ import { simulationClock } from "../lib/clock";
 import { useCosmosStore } from "../store/useCosmosStore";
 import { AsteroidBelt } from "./AsteroidBelt";
 import { CameraRig } from "./CameraRig";
+import { EarthOrbitOverlay } from "./EarthOrbitOverlay";
 import { PlanetMesh } from "./PlanetMesh";
 import { Starfield } from "./Starfield";
 import { SunMesh } from "./SunMesh";
@@ -66,6 +67,8 @@ export function SolarSystemScene() {
       {orbitingBodies.map((body) => (
         <PlanetMesh key={body.id} body={body} />
       ))}
+
+      <EarthOrbitOverlay />
 
       <AsteroidBelt count={quality === "high" ? 2000 : 750} />
 

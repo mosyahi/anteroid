@@ -1,3 +1,4 @@
+import type { SatelliteCatalogResponse } from "./satellites";
 import type {
   ApiErrorResponse,
   ApodResponse,
@@ -103,4 +104,13 @@ export function fetchIssPosition(
   signal?: AbortSignal
 ): Promise<IssPositionResponse> {
   return fetchLocalApi<IssPositionResponse>("/api/satellites/iss", signal);
+}
+
+export function fetchSatelliteCatalog(
+  signal?: AbortSignal
+): Promise<SatelliteCatalogResponse> {
+  return fetchLocalApi<SatelliteCatalogResponse>(
+    "/api/satellites/catalog",
+    signal
+  );
 }

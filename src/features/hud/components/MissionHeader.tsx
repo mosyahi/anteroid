@@ -8,6 +8,7 @@ import {
   Maximize2,
   Minimize2,
   Orbit,
+  Radar,
   Search,
   Sparkles,
 } from "lucide-react";
@@ -49,6 +50,9 @@ export function MissionHeader({
   const toggleHudVisible = useCosmosStore((s) => s.toggleHudVisible);
   const setQuality = useCosmosStore((s) => s.setQuality);
   const resetCameraOverview = useCosmosStore((s) => s.resetCameraOverview);
+  const openEarthRadar = useCosmosStore((s) => s.openEarthRadar);
+  const selectedBodyId = useCosmosStore((s) => s.selectedBodyId);
+  const inspectorTab = useCosmosStore((s) => s.inspectorTab);
 
   const isLive = mounted && isLiveMode && isPlaying;
 
@@ -99,6 +103,20 @@ export function MissionHeader({
 
       {/* Action Controls */}
       <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button
+          type="button"
+          onClick={openEarthRadar}
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium backdrop-blur-md transition ${
+            selectedBodyId === "earth" && inspectorTab === "radar"
+              ? "border-rose-400/50 bg-rose-950/60 text-rose-100"
+              : "border-rose-400/30 bg-rose-950/40 text-rose-200 hover:border-rose-300/60 hover:bg-rose-900/50"
+          }`}
+          title="Fokus ke Bumi: Pelacak ISS, Satelit Indonesia & Radar Asteroid NASA"
+        >
+          <Radar className="h-3.5 w-3.5" />
+          <span>Radar Bumi</span>
+        </button>
+
         <button
           type="button"
           onClick={onOpenSearch}

@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
   Images,
   Info,
+  Radar,
   Sliders,
   X,
 } from "lucide-react";
@@ -13,25 +13,28 @@ import {
   ALL_FOCUS_TARGETS,
   getFocusTargetInfo,
 } from "@/features/cosmos-3d/data/solar-system";
-import { useCosmosStore } from "@/features/cosmos-3d/store/useCosmosStore";
+import {
+  useCosmosStore,
+  type InspectorTabId,
+} from "@/features/cosmos-3d/store/useCosmosStore";
+import { EarthRadarPanel } from "./EarthRadarPanel";
 import { NasaBodyGallery } from "./NasaBodyGallery";
 import { PlanetSimulator } from "./PlanetSimulator";
-
-type InspectorTab = "facts" | "simulator" | "gallery";
 
 const EARTH_DIAMETER_KM = 12_742;
 
 export function ObjectInspectorDrawer() {
-  const [activeTab, setActiveTab] = useState<InspectorTab>("facts");
-
   const hudVisible = useCosmosStore((s) => s.hudVisible);
   const selectedBodyId = useCosmosStore((s) => s.selectedBodyId);
+  const activeTab = useCosmosStore((s) => s.inspectorTab);
+  const setActiveTab = useCosmosStore((s) => s.setInspectorTab);
   const selectBody = useCosmosStore((s) => s.selectBody);
   const resetCameraOverview = useCosmosStore((s) => s.resetCameraOverview);
 
   if (!hudVisible || !selectedBodyId) return null;
 
   const target = getFocusTargetInfo(selectedBodyId);
+  const isEarth = selectedBodyId === "earth";
   const currentIdx = ALL_FOCUS_TARGETS.findIndex(
     (item) => item.id === selectedBodyId
   );
@@ -50,14 +53,21 @@ export function ObjectInspectorDrawer() {
       : `${new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 }).format(sizeVsEarth)}× diameter Bumi`;
 
   const tabs: Array<{
-    id: InspectorTab;
+    id: InspectorTabId;
     label: string;
     icon: typeof Info;
-  }> = [
-    { id: "facts", label: "Fakta", icon: Info },
-    { id: "simulator", label: "Simulasi", icon: Sliders },
-    { id: "gallery", label: "Arsip NASA", icon: Images },
-  ];
+  }> = isEarth
+    ? [
+        { id: "facts", label: "Fakta", icon: Info },
+        { id: "radar", label: "Radar", icon: Radar },
+        { id: "simulator", label: "Simulasi", icon: Sliders },
+        { id: "gallery", label: "NASA", icon: Images },
+      ]
+    : [
+        { id: "facts", label: "Fakta", icon: Info },
+        { id: "simulator", label: "Simulasi", icon: Sliders },
+        { id: "gallery", label: "Arsip NASA", icon: Images },
+      ];
 
   return (
     <aside
@@ -120,7 +130,11 @@ export function ObjectInspectorDrawer() {
         </div>
 
         {/* Tab Bar */}
-        <div className="mt-3.5 grid grid-cols-3 gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1">
+        <div
+          className={`mt-3.5 grid gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1 ${
+            isEarth ? "grid-cols-4" : "grid-cols-3"
+          }`}
+        >
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -219,6 +233,8 @@ export function ObjectInspectorDrawer() {
             </dl>
           </div>
         )}
+
+        {activeTab === "radar" && isEarth && <EarthRadarPanel />}
 
         {activeTab === "simulator" && <PlanetSimulator target={target} />}
 

@@ -4,6 +4,7 @@ import { create } from "zustand";
 import type { FocusTargetId } from "../data/solar-system";
 
 export type RenderQuality = "high" | "eco";
+export type InspectorTabId = "facts" | "radar" | "simulator" | "gallery";
 
 export const TIME_SCALE_PRESETS = [
   { label: "1× Live", value: 1 },
@@ -16,6 +17,7 @@ export const TIME_SCALE_PRESETS = [
 interface CosmosState {
   selectedBodyId: FocusTargetId | null;
   hoveredBodyId: FocusTargetId | null;
+  inspectorTab: InspectorTabId;
   simulationTimeMs: number;
   timeScale: number;
   isPlaying: boolean;
@@ -28,6 +30,8 @@ interface CosmosState {
   cameraResetTick: number;
 
   selectBody: (id: FocusTargetId | null) => void;
+  setInspectorTab: (tab: InspectorTabId) => void;
+  openEarthRadar: () => void;
   setHoveredBody: (id: FocusTargetId | null) => void;
   setTimeScale: (scale: number) => void;
   togglePlay: () => void;
@@ -43,6 +47,7 @@ interface CosmosState {
 export const useCosmosStore = create<CosmosState>((set) => ({
   selectedBodyId: null,
   hoveredBodyId: null,
+  inspectorTab: "facts",
   simulationTimeMs: Date.now(),
   timeScale: 1,
   isPlaying: true,
@@ -54,7 +59,21 @@ export const useCosmosStore = create<CosmosState>((set) => ({
   quality: "high",
   cameraResetTick: 0,
 
-  selectBody: (id) => set({ selectedBodyId: id }),
+  selectBody: (id) =>
+    set((state) => ({
+      selectedBodyId: id,
+      inspectorTab:
+        id !== "earth" && state.inspectorTab === "radar"
+          ? "facts"
+          : state.inspectorTab,
+    })),
+  setInspectorTab: (tab) => set({ inspectorTab: tab }),
+  openEarthRadar: () =>
+    set({
+      selectedBodyId: "earth",
+      inspectorTab: "radar",
+      hudVisible: true,
+    }),
   setHoveredBody: (id) => set({ hoveredBodyId: id }),
   setTimeScale: (scale) =>
     set((state) => ({
