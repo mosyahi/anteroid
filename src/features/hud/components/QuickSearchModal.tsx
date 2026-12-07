@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Compass, Search, X } from "lucide-react";
+import { ArrowRight, Search, X } from "lucide-react";
+import {
+  ALL_DEEP_OBJECTS,
+  DEEP_SPACECRAFT,
+  type DeepSpacecraftId,
+} from "@/features/cosmos-3d/data/deep-universe";
 import {
   ALL_FOCUS_TARGETS,
   type FocusTargetId,
@@ -13,68 +18,97 @@ interface QuickSearchModalProps {
   onClose: () => void;
 }
 
-const CATEGORY_FILTERS = [
-  { id: "all", label: "Semua" },
-  { id: "kebumian", label: "Planet Kebumian" },
-  { id: "gas", label: "Raksasa Gas" },
-  { id: "es", label: "Raksasa Es" },
-  { id: "lainnya", label: "Bintang, Bulan & Sabuk" },
-] as const;
-
-type CategoryFilterId = (typeof CATEGORY_FILTERS)[number]["id"];
+type SearchEntry =
+  | {
+      kind: "solar";
+      id: FocusTargetId;
+      nameId: string;
+      subtitle: string;
+      scopeLabel: string;
+      searchText: string;
+    }
+  | {
+      kind: "spacecraft";
+      id: DeepSpacecraftId;
+      nameId: string;
+      subtitle: string;
+      scopeLabel: string;
+      searchText: string;
+    }
+  | {
+      kind: "deep";
+      id: string;
+      scale: "milky-way" | "universe";
+      nameId: string;
+      subtitle: string;
+      scopeLabel: string;
+      searchText: string;
+    };
 
 export function QuickSearchModal({ open, onClose }: QuickSearchModalProps) {
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<CategoryFilterId>("all");
   const inputRef = useRef<HTMLInputElement>(null);
 
   const selectBody = useCosmosStore((s) => s.selectBody);
-  const resetCameraOverview = useCosmosStore((s) => s.resetCameraOverview);
+  const selectSpacecraft = useCosmosStore((s) => s.selectSpacecraft);
+  const setCosmicScale = useCosmosStore((s) => s.setCosmicScale);
+  const selectDeepObject = useCosmosStore((s) => s.selectDeepObject);
 
   useEffect(() => {
     if (!open) return;
-    const timer = window.setTimeout(() => {
-      inputRef.current?.focus();
-    }, 30);
+    const timer = window.setTimeout(() => inputRef.current?.focus(), 20);
     return () => window.clearTimeout(timer);
   }, [open]);
 
+  const allEntries = useMemo<SearchEntry[]>(() => {
+    const solar: SearchEntry[] = ALL_FOCUS_TARGETS.map((item) => ({
+      kind: "solar",
+      id: item.id,
+      nameId: item.nameId,
+      subtitle: `${item.category} · ${item.tagline}`,
+      scopeLabel: "Tata Surya",
+      searchText: `${item.nameId} ${item.nameEn} ${item.category} ${item.tagline}`.toLowerCase(),
+    }));
+
+    const craft: SearchEntry[] = DEEP_SPACECRAFT.map((sc) => ({
+      kind: "spacecraft",
+      id: sc.id,
+      nameId: sc.nameId,
+      subtitle: `${sc.agency} · ${sc.locationSummary}`,
+      scopeLabel: "Wahana Live",
+      searchText: `${sc.nameId} ${sc.shortName} ${sc.agency} ${sc.tagline}`.toLowerCase(),
+    }));
+
+    const deep: SearchEntry[] = ALL_DEEP_OBJECTS.map((obj) => ({
+      kind: "deep",
+      id: obj.id,
+      scale: obj.scale,
+      nameId: obj.nameId,
+      subtitle: `${obj.category} · ${obj.distanceLabel}`,
+      scopeLabel: obj.scale === "milky-way" ? "Bima Sakti" : "Antar-Galaksi",
+      searchText: `${obj.nameId} ${obj.nameEn} ${obj.category} ${obj.tagline}`.toLowerCase(),
+    }));
+
+    return [...solar, ...craft, ...deep];
+  }, []);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return ALL_FOCUS_TARGETS.filter((item) => {
-      const catLower = item.category.toLowerCase();
-      if (category === "kebumian" && !catLower.includes("kebumian")) {
-        return false;
-      }
-      if (category === "gas" && !catLower.includes("gas")) {
-        return false;
-      }
-      if (category === "es" && !catLower.includes("es")) {
-        return false;
-      }
-      if (
-        category === "lainnya" &&
-        (catLower.includes("kebumian") ||
-          catLower.includes("gas") ||
-          catLower.includes("es"))
-      ) {
-        return false;
-      }
-
-      if (!q) return true;
-      return (
-        item.nameId.toLowerCase().includes(q) ||
-        item.nameEn.toLowerCase().includes(q) ||
-        catLower.includes(q) ||
-        item.tagline.toLowerCase().includes(q)
-      );
-    });
-  }, [query, category]);
+    if (!q) return allEntries;
+    return allEntries.filter((entry) => entry.searchText.includes(q));
+  }, [allEntries, query]);
 
   if (!open) return null;
 
-  const handleSelect = (id: FocusTargetId) => {
-    selectBody(id);
+  const activate = (entry: SearchEntry) => {
+    if (entry.kind === "solar") {
+      selectBody(entry.id);
+    } else if (entry.kind === "spacecraft") {
+      selectSpacecraft(entry.id);
+    } else {
+      setCosmicScale(entry.scale);
+      selectDeepObject(entry.id);
+    }
     setQuery("");
     onClose();
   };
@@ -83,17 +117,16 @@ export function QuickSearchModal({ open, onClose }: QuickSearchModalProps) {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Cari Objek Antariksa"
+      aria-label="Cari Objek Alam Semesta"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/75 px-4 pt-16 backdrop-blur-md sm:pt-24"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-16 backdrop-blur-sm sm:pt-24"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl overflow-hidden rounded-2xl border border-white/15 bg-[#040a1a]/95 shadow-2xl"
+        className="w-full max-w-xl border border-white/15 bg-[#08090c] shadow-2xl"
       >
-        {/* Search Input */}
-        <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3.5">
-          <Search className="h-4 w-4 shrink-0 text-cyan-400" />
+        <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
+          <Search className="h-4 w-4 shrink-0 text-zinc-400" />
           <input
             ref={inputRef}
             type="text"
@@ -101,109 +134,57 @@ export function QuickSearchModal({ open, onClose }: QuickSearchModalProps) {
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && filtered[0]) {
-                handleSelect(filtered[0].id);
+                activate(filtered[0]);
               }
             }}
-            placeholder="Cari planet, Matahari, Bulan, atau Sabuk Asteroid..."
-            className="w-full bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none"
+            placeholder="Cari planet, JWST, Voyager, Andromeda, Lubang Hitam M87*..."
+            className="w-full bg-transparent text-sm text-white placeholder:text-zinc-500 focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup pencarian"
-            className="rounded-lg p-1 text-slate-400 transition hover:bg-white/10 hover:text-white"
+            className="p-1 text-zinc-500 hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Category Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto border-b border-white/5 px-4 py-2.5">
-          {CATEGORY_FILTERS.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => setCategory(f.id)}
-              className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
-                category === f.id
-                  ? "bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-400/40"
-                  : "bg-white/5 text-slate-400 hover:text-white"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Results */}
-        <div className="max-h-80 overflow-y-auto p-2">
-          <button
-            type="button"
-            onClick={() => {
-              resetCameraOverview();
-              onClose();
-            }}
-            className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition hover:bg-white/[0.06]"
-          >
-            <div className="flex items-center gap-3">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-500/15 text-cyan-300">
-                <Compass className="h-4 w-4" />
-              </span>
-              <div>
-                <p className="text-xs font-semibold text-white">
-                  Ringkasan Tata Surya (Overview)
-                </p>
-                <p className="text-[11px] text-slate-400">
-                  Tampilan lebar seluruh orbit planet &amp; Sabuk Asteroid
-                </p>
-              </div>
-            </div>
-            <ArrowRight className="h-3.5 w-3.5 text-slate-500" />
-          </button>
-
+        <div className="max-h-80 overflow-y-auto divide-y divide-white/[0.05]">
           {filtered.length === 0 ? (
-            <p className="py-8 text-center text-xs text-slate-500">
-              Objek antariksa tidak ditemukan untuk &ldquo;{query}&rdquo;.
+            <p className="py-8 text-center text-xs text-zinc-500">
+              Objek tidak ditemukan untuk &ldquo;{query}&rdquo;.
             </p>
           ) : (
-            filtered.map((item) => (
+            filtered.map((entry) => (
               <button
-                key={item.id}
+                key={`${entry.kind}-${entry.id}`}
                 type="button"
-                onClick={() => handleSelect(item.id)}
-                className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition hover:bg-white/[0.06]"
+                onClick={() => activate(entry)}
+                className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition hover:bg-white/[0.05]"
               >
-                <div className="flex items-center gap-3">
-                  <span
-                    className="h-3 w-3 shrink-0 rounded-full shadow-sm"
-                    style={{
-                      backgroundColor: item.accentColor,
-                      boxShadow: `0 0 10px ${item.accentColor}88`,
-                    }}
-                  />
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-white">
-                        {item.nameId}
-                      </span>
-                      <span className="font-mono text-[10px] text-slate-500">
-                        {item.nameEn}
-                      </span>
-                    </div>
-                    <p className="line-clamp-1 text-[11px] text-slate-400">
-                      {item.category} &middot; {item.tagline}
-                    </p>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="truncate text-xs font-medium text-zinc-100">
+                      {entry.nameId}
+                    </span>
+                    <span className="shrink-0 font-mono text-[10px] text-zinc-500">
+                      {entry.scopeLabel}
+                    </span>
                   </div>
+                  <p className="mt-0.5 truncate text-[11px] text-zinc-400">
+                    {entry.subtitle}
+                  </p>
                 </div>
-                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-zinc-600" />
               </button>
             ))
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-white/5 bg-slate-950/60 px-4 py-2 font-mono text-[10px] text-slate-500">
-          <span>Enter untuk terbang ke hasil teratas</span>
-          <span>Esc tutup &middot; ←/→ ganti objek &middot; H sembunyikan HUD</span>
+        <div className="flex items-center justify-between border-t border-white/10 bg-[#050608] px-4 py-2 font-mono text-[10px] text-zinc-500">
+          <span>Enter untuk menuju objek</span>
+          <span>Esc tutup &middot; F jelajah bebas &middot; H sembunyikan panel</span>
         </div>
       </div>
     </div>

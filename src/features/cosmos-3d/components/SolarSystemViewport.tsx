@@ -33,7 +33,7 @@ export function SolarSystemViewport() {
   }, [setQuality]);
 
   return (
-    <div className="relative h-dvh w-screen overflow-hidden bg-[#020617] text-slate-100 select-none">
+    <div className="relative h-dvh w-screen overflow-hidden bg-[#030406] text-zinc-100 select-none">
       {/* Canvas 3D Layar Penuh */}
       <div className="absolute inset-0">
         <CosmosCanvas />

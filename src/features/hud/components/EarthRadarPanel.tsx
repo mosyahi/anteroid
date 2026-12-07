@@ -1,14 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  AlertTriangle,
-  ExternalLink,
-  Radar,
-  RefreshCw,
-  Satellite,
-  ShieldCheck,
-} from "lucide-react";
+import { ExternalLink, RefreshCw } from "lucide-react";
 import { propagateSatelliteState } from "@/features/cosmos-3d/lib/satellites";
 import { useCosmosStore } from "@/features/cosmos-3d/store/useCosmosStore";
 import { useEarthRadarStore } from "@/features/cosmos-3d/store/useEarthRadarStore";
@@ -50,7 +43,6 @@ export function EarthRadarPanel() {
   const loadEarthRadarData = useEarthRadarStore((s) => s.loadEarthRadarData);
   const refreshIssLive = useEarthRadarStore((s) => s.refreshIssLive);
 
-  // Muat data & segarkan posisi live ISS tiap 15 detik selama tab aktif
   useEffect(() => {
     void loadEarthRadarData();
     const interval = window.setInterval(() => {
@@ -60,7 +52,6 @@ export function EarthRadarPanel() {
   }, [loadEarthRadarData, refreshIssLive]);
 
   const simDate = new Date(simulationTimeMs);
-
   const allAsteroids = asteroidsData?.asteroids ?? [];
   const filteredAsteroids =
     asteroidFilter === "hazardous"
@@ -68,33 +59,30 @@ export function EarthRadarPanel() {
       : allAsteroids;
 
   return (
-    <div className="space-y-4">
-      {/* 3D Overlay Layer Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-2.5">
+    <div className="space-y-5">
+      {/* Layer Toggles */}
+      <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={toggleEarthSatellites}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
+            className={`border px-2.5 py-1 font-mono text-[10.5px] transition ${
               showEarthSatellites
-                ? "bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-400/40"
-                : "bg-white/5 text-slate-400 hover:text-white"
+                ? "border-white/35 bg-white/10 text-white"
+                : "border-white/10 text-zinc-500 hover:text-zinc-200"
             }`}
           >
-            <Satellite className="h-3 w-3" />
             Satelit 3D
           </button>
-
           <button
             type="button"
             onClick={toggleAsteroidRadar}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
+            className={`border px-2.5 py-1 font-mono text-[10.5px] transition ${
               showAsteroidRadar
-                ? "bg-rose-500/20 text-rose-200 ring-1 ring-rose-400/40"
-                : "bg-white/5 text-slate-400 hover:text-white"
+                ? "border-white/35 bg-white/10 text-white"
+                : "border-white/10 text-zinc-500 hover:text-zinc-200"
             }`}
           >
-            <Radar className="h-3 w-3" />
             Radar NEO 3D
           </button>
         </div>
@@ -102,76 +90,62 @@ export function EarthRadarPanel() {
         <button
           type="button"
           onClick={() => void loadEarthRadarData(true)}
-          className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-slate-400 transition hover:text-white"
-          title="Segarkan data satelit & asteroid"
           aria-label="Segarkan data Radar Bumi"
+          className="p-1 text-zinc-500 transition hover:text-white"
         >
           <RefreshCw className="h-3.5 w-3.5" />
         </button>
       </div>
 
-      {/* Live ISS Telemetry Highlight */}
-      <div className="rounded-xl border border-cyan-400/25 bg-cyan-950/25 p-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-cyan-200">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-cyan-400" />
-            ISS Real-Time (NORAD 25544)
-          </div>
+      {/* Live ISS Telemetry */}
+      <div className="space-y-1.5 border-b border-white/[0.08] pb-4">
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-[10px] tracking-widest text-zinc-400 uppercase">
+            ISS Live (NORAD 25544)
+          </span>
           {issLive?.overIndonesia && (
-            <span className="rounded-full bg-emerald-500/25 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-200">
-              🇮🇩 Di atas Indonesia!
+            <span className="font-mono text-[10px] text-amber-200">
+              Melintas di atas Indonesia
             </span>
           )}
         </div>
-
         {issLive ? (
-          <div className="mt-2 grid grid-cols-2 gap-1.5 font-mono text-[11px]">
-            <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
-              <span className="text-[10px] text-slate-500">Koordinat</span>
-              <p className="text-slate-100">
+          <div className="grid grid-cols-2 gap-2 pt-1 font-mono text-[11px] tabular-nums">
+            <div>
+              <span className="block text-[10px] text-zinc-500">Posisi</span>
+              <span className="text-zinc-100">
                 {formatCoord(issLive.latitude, "LU", "LS")},{" "}
                 {formatCoord(issLive.longitude, "BT", "BB")}
-              </p>
+              </span>
             </div>
-            <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
-              <span className="text-[10px] text-slate-500">
+            <div className="text-right">
+              <span className="block text-[10px] text-zinc-500">
                 Alt / Kecepatan
               </span>
-              <p className="text-slate-100">
-                {issLive.altitudeKm} km &middot;{" "}
+              <span className="text-zinc-100">
+                {issLive.altitudeKm} km ·{" "}
                 {Math.round(issLive.velocityKmh).toLocaleString("id-ID")} km/j
-              </p>
+              </span>
             </div>
           </div>
         ) : (
-          <p className="mt-2 text-[11px] text-slate-400">
-            Menyinkronkan telemetri orbit ISS...
-          </p>
+          <p className="text-xs text-zinc-500">Memuat telemetri ISS...</p>
         )}
       </div>
 
-      {/* Satelit Indonesia & ISS (satellite.js live) */}
-      <div className="space-y-2">
+      {/* Satelit Orbit Bumi Live */}
+      <div className="space-y-2 border-b border-white/[0.08] pb-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-[11px] font-semibold tracking-wider text-slate-300 uppercase">
-            Satelit Indonesia &amp; ISS ({satellites.length})
+          <h3 className="font-mono text-[10px] tracking-widest text-zinc-400 uppercase">
+            Wahana Orbit Bumi &amp; Satelit RI ({satellites.length})
           </h3>
-          <span className="font-mono text-[10px] text-slate-500">
-            SGP4 Live
-          </span>
+          <span className="font-mono text-[10px] text-zinc-600">SGP4</span>
         </div>
 
         {satellitesLoading && satellites.length === 0 ? (
-          <div className="space-y-1.5">
-            {Array.from({ length: 3 }).map((_, idx) => (
-              <div
-                key={idx}
-                className="h-12 animate-pulse rounded-xl bg-white/[0.04]"
-              />
-            ))}
-          </div>
+          <p className="text-xs text-zinc-500">Memuat data TLE CelesTrak...</p>
         ) : (
-          <div className="space-y-1.5">
+          <div className="divide-y divide-white/[0.06]">
             {satellites.map((sat) => {
               const live = propagateSatelliteState(
                 sat.tleLine1,
@@ -187,43 +161,33 @@ export function EarthRadarPanel() {
                   onClick={() =>
                     setSelectedSatelliteId(selected ? null : sat.id)
                   }
-                  className={`w-full rounded-xl border p-2.5 text-left transition ${
-                    selected
-                      ? "border-cyan-400/50 bg-cyan-950/35"
-                      : "border-white/10 bg-white/[0.025] hover:border-white/20 hover:bg-white/[0.05]"
+                  className={`w-full py-2 text-left transition ${
+                    selected ? "bg-white/[0.05] px-2" : "hover:bg-white/[0.03]"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span
-                        className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: sat.accentColor }}
-                      />
-                      <span className="truncate text-xs font-semibold text-white">
-                        {sat.isIndonesian ? "🇮🇩 " : ""}
-                        {sat.shortName}
-                      </span>
-                    </div>
-                    <span className="shrink-0 rounded bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
+                    <span className="truncate text-xs font-medium text-zinc-100">
+                      {sat.isIndonesian ? "ID · " : ""}
+                      {sat.shortName}
+                    </span>
+                    <span className="font-mono text-[10px] text-zinc-500">
                       {sat.orbitType}
                     </span>
                   </div>
-
                   {live && (
-                    <p className="mt-1 font-mono text-[10px] text-slate-400">
-                      {formatCoord(live.latitude, "LU", "LS")} &middot;{" "}
-                      {formatCoord(live.longitude, "BT", "BB")} &middot;{" "}
+                    <p className="mt-0.5 font-mono text-[10px] tabular-nums text-zinc-500">
+                      {formatCoord(live.latitude, "LU", "LS")} ·{" "}
+                      {formatCoord(live.longitude, "BT", "BB")} ·{" "}
                       {Math.round(live.altitudeKm).toLocaleString("id-ID")} km
                     </p>
                   )}
-
                   {selected && (
-                    <div className="mt-2 border-t border-white/10 pt-2 text-[11px] leading-relaxed text-slate-300">
-                      <p className="font-medium text-cyan-200">{sat.name}</p>
-                      <p className="text-[10px] text-slate-400">
-                        Operator: {sat.operator} &middot; NORAD {sat.noradId}
+                    <div className="mt-1.5 border-t border-white/[0.06] pt-1.5 text-[11px] text-zinc-400">
+                      <p className="text-zinc-200">{sat.name}</p>
+                      <p className="font-mono text-[10px] text-zinc-500">
+                        {sat.operator} · NORAD {sat.noradId}
                       </p>
-                      <p className="mt-1">{sat.role}</p>
+                      <p className="mt-1 leading-relaxed">{sat.role}</p>
                     </div>
                   )}
                 </button>
@@ -234,32 +198,31 @@ export function EarthRadarPanel() {
       </div>
 
       {/* NASA NeoWs Asteroid Radar */}
-      <div className="space-y-2.5 border-t border-white/10 pt-3.5">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-[11px] font-semibold tracking-wider text-slate-300 uppercase">
-            Radar Asteroid NASA (NeoWs)
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between">
+          <h3 className="font-mono text-[10px] tracking-widest text-zinc-400 uppercase">
+            Asteroid Dekat Bumi (NeoWs)
           </h3>
-
-          <div className="flex items-center gap-1">
+          <div className="flex gap-2 font-mono text-[10px]">
             <button
               type="button"
               onClick={() => setAsteroidFilter("all")}
-              className={`rounded-md px-2 py-0.5 text-[10px] font-medium transition ${
+              className={
                 asteroidFilter === "all"
-                  ? "bg-white/15 text-white"
-                  : "text-slate-400 hover:text-white"
-              }`}
+                  ? "text-white underline underline-offset-4"
+                  : "text-zinc-500 hover:text-zinc-300"
+              }
             >
               Semua ({allAsteroids.length})
             </button>
             <button
               type="button"
               onClick={() => setAsteroidFilter("hazardous")}
-              className={`rounded-md px-2 py-0.5 text-[10px] font-medium transition ${
+              className={
                 asteroidFilter === "hazardous"
-                  ? "bg-rose-500/25 text-rose-200"
-                  : "text-slate-400 hover:text-rose-200"
-              }`}
+                  ? "text-rose-300 underline underline-offset-4"
+                  : "text-zinc-500 hover:text-zinc-300"
+              }
             >
               PHA ({asteroidsData?.hazardousCount ?? 0})
             </button>
@@ -267,136 +230,72 @@ export function EarthRadarPanel() {
         </div>
 
         {asteroidsLoading && !asteroidsData && (
-          <div className="space-y-1.5">
-            {Array.from({ length: 3 }).map((_, idx) => (
-              <div
-                key={idx}
-                className="h-16 animate-pulse rounded-xl bg-white/[0.04]"
-              />
-            ))}
-          </div>
+          <p className="text-xs text-zinc-500">Memuat radar NeoWs NASA...</p>
         )}
 
         {asteroidsError && (
-          <p className="rounded-xl border border-rose-500/25 bg-rose-950/30 p-3 text-xs text-rose-200">
-            {asteroidsError}
-          </p>
+          <p className="text-xs text-rose-300">{asteroidsError}</p>
         )}
 
         {asteroidsData && (
-          <>
-            <div className="grid grid-cols-3 gap-1.5 text-center">
-              <div className="rounded-xl border border-white/5 bg-white/[0.03] p-2">
-                <p className="text-[10px] text-slate-500">Minggu Ini</p>
-                <p className="font-mono text-sm font-bold text-white">
-                  {asteroidsData.totalCount}
-                </p>
-              </div>
-              <div className="rounded-xl border border-white/5 bg-white/[0.03] p-2">
-                <p className="text-[10px] text-slate-500">Status PHA</p>
-                <p className="font-mono text-sm font-bold text-rose-300">
-                  {asteroidsData.hazardousCount}
-                </p>
-              </div>
-              <div className="rounded-xl border border-white/5 bg-white/[0.03] p-2">
-                <p className="text-[10px] text-slate-500">Terdekat</p>
-                <p className="font-mono text-sm font-bold text-cyan-300">
-                  {asteroidsData.closestAsteroid
-                    ? `${asteroidsData.closestAsteroid.missDistanceLunar} LD`
-                    : "-"}
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              {filteredAsteroids.slice(0, 15).map((ast) => {
-                const selected = selectedAsteroidId === ast.id;
-                return (
-                  <div
-                    key={ast.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() =>
-                      setSelectedAsteroidId(selected ? null : ast.id)
+          <div className="divide-y divide-white/[0.06]">
+            {filteredAsteroids.slice(0, 15).map((ast) => {
+              const selected = selectedAsteroidId === ast.id;
+              return (
+                <div
+                  key={ast.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setSelectedAsteroidId(selected ? null : ast.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedAsteroidId(selected ? null : ast.id);
                     }
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setSelectedAsteroidId(selected ? null : ast.id);
-                      }
-                    }}
-                    className={`cursor-pointer rounded-xl border p-2.5 transition ${
-                      selected
-                        ? "border-cyan-400/55 bg-cyan-950/35"
-                        : ast.isPotentiallyHazardous
-                          ? "border-rose-500/25 bg-rose-950/15 hover:border-rose-400/45"
-                          : "border-white/10 bg-white/[0.025] hover:border-white/20"
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="text-xs font-semibold text-white">
-                          {ast.name}
-                        </p>
-                        <p className="text-[10px] text-slate-400">
-                          Melintas {ast.closeApproachDate} &middot;{" "}
-                          <span className="text-cyan-200">
-                            {ast.sizeComparison}
-                          </span>
-                        </p>
-                      </div>
-
-                      {ast.isPotentiallyHazardous ? (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-rose-500/20 px-2 py-0.5 font-mono text-[10px] font-medium text-rose-200">
-                          <AlertTriangle className="h-2.5 w-2.5" />
-                          Waspada
-                        </span>
-                      ) : (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-medium text-emerald-300">
-                          <ShieldCheck className="h-2.5 w-2.5" />
-                          Aman
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-slate-400">
-                      <span>
-                        Jarak: {ast.missDistanceLunar} LD (
-                        {(ast.missDistanceKm / 1_000_000).toFixed(2)} jt km)
-                      </span>
-                      <span>
-                        {Math.round(ast.relativeVelocityKmh).toLocaleString(
-                          "id-ID"
-                        )}{" "}
-                        km/j
-                      </span>
-                    </div>
-
-                    {selected && (
-                      <div className="mt-2 flex items-center justify-between border-t border-white/10 pt-2 text-[10px]">
-                        <span className="font-mono text-slate-300">
-                          Diameter: {ast.diameterMeters.min}–
-                          {ast.diameterMeters.max} m
-                        </span>
-                        {ast.nasaJplUrl && (
-                          <a
-                            href={ast.nasaJplUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1 font-medium text-cyan-300 hover:underline"
-                          >
-                            Data JPL
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
-                        )}
-                      </div>
-                    )}
+                  }}
+                  className={`cursor-pointer py-2.5 transition ${
+                    selected ? "bg-white/[0.05] px-2" : "hover:bg-white/[0.03]"
+                  }`}
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-xs font-medium text-zinc-100">
+                      {ast.name}
+                    </span>
+                    <span
+                      className={`font-mono text-[10px] uppercase ${
+                        ast.isPotentiallyHazardous
+                          ? "text-rose-400"
+                          : "text-zinc-500"
+                      }`}
+                    >
+                      {ast.isPotentiallyHazardous ? "Waspada PHA" : "Aman"}
+                    </span>
                   </div>
-                );
-              })}
-            </div>
-          </>
+                  <p className="mt-0.5 text-[11px] text-zinc-400">
+                    {ast.closeApproachDate} · {ast.sizeComparison}
+                  </p>
+                  <p className="mt-0.5 font-mono text-[10px] tabular-nums text-zinc-500">
+                    {ast.missDistanceLunar} LD (
+                    {(ast.missDistanceKm / 1_000_000).toFixed(2)} jt km) ·{" "}
+                    {Math.round(ast.relativeVelocityKmh).toLocaleString("id-ID")}{" "}
+                    km/j
+                  </p>
+                  {selected && ast.nasaJplUrl && (
+                    <a
+                      href={ast.nasaJplUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="mt-1.5 inline-flex items-center gap-1 font-mono text-[10px] text-zinc-200 underline underline-offset-2 hover:text-white"
+                    >
+                      Buka Basis Data NASA JPL
+                      <ExternalLink className="h-2.5 w-2.5" />
+                    </a>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         )}
       </div>
     </div>

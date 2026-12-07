@@ -8,6 +8,11 @@ import { simulationClock } from "../lib/clock";
 import { useCosmosStore } from "../store/useCosmosStore";
 import { AsteroidBelt } from "./AsteroidBelt";
 import { CameraRig } from "./CameraRig";
+import { DeepSpaceMissions } from "./DeepSpaceMissions";
+import {
+  ExtragalacticScene,
+  MilkyWayScene,
+} from "./DeepUniverseScenes";
 import { EarthOrbitOverlay } from "./EarthOrbitOverlay";
 import { FreeFlyControls } from "./FreeFlyControls";
 import { PlanetMesh } from "./PlanetMesh";
@@ -17,7 +22,6 @@ import { SunMesh } from "./SunMesh";
 function SimulationTicker() {
   const accumulatorRef = useRef(0);
 
-  // Sinkronisasi langsung saat user loncat tanggal (Time Machine) atau klik LIVE
   useEffect(() => {
     let prevTick = useCosmosStore.getState().timeJumpTick;
     const unsub = useCosmosStore.subscribe((state) => {
@@ -49,38 +53,49 @@ function SimulationTicker() {
 }
 
 export function SolarSystemScene() {
+  const cosmicScale = useCosmosStore((s) => s.cosmicScale);
   const quality = useCosmosStore((s) => s.quality);
   const flightMode = useCosmosStore((s) => s.flightMode);
   const orbitingBodies = CELESTIAL_BODIES.filter((b) => b.id !== "sun");
 
   return (
     <>
-      <color attach="background" args={["#020617"]} />
+      <color attach="background" args={["#030406"]} />
 
-      {/* Pencahayaan lembut agar sisi gelap planet tetap terbaca detailnya */}
-      <ambientLight intensity={0.22} color="#cbd5e1" />
-      <hemisphereLight args={["#93c5fd", "#0f172a", 0.18]} />
+      {/* Pencahayaan ruang angkasa realistis ber-kontras tinggi (sisi gelap mendekati hitam alami) */}
+      <ambientLight intensity={0.05} color="#dbe4f0" />
 
       <SimulationTicker />
-      <Starfield count={quality === "high" ? 4500 : 1800} />
+      <Starfield
+        count={quality === "high" ? 5000 : 1800}
+        showMilkyWayPanorama={cosmicScale === "solar"}
+      />
 
-      <SunMesh />
+      {cosmicScale === "solar" && (
+        <>
+          <SunMesh />
 
-      {orbitingBodies.map((body) => (
-        <PlanetMesh key={body.id} body={body} />
-      ))}
+          {orbitingBodies.map((body) => (
+            <PlanetMesh key={body.id} body={body} />
+          ))}
 
-      <EarthOrbitOverlay />
+          <EarthOrbitOverlay />
+          <DeepSpaceMissions />
+          <AsteroidBelt count={quality === "high" ? 2000 : 750} />
+        </>
+      )}
 
-      <AsteroidBelt count={quality === "high" ? 2000 : 750} />
+      {cosmicScale === "milky-way" && <MilkyWayScene />}
+
+      {cosmicScale === "universe" && <ExtragalacticScene />}
 
       {flightMode === "free-fly" ? <FreeFlyControls /> : <CameraRig />}
 
       {quality === "high" && (
         <EffectComposer multisampling={0}>
           <Bloom
-            intensity={0.95}
-            luminanceThreshold={0.85}
+            intensity={0.72}
+            luminanceThreshold={0.92}
             luminanceSmoothing={0.35}
             mipmapBlur
           />
