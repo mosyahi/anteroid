@@ -23,16 +23,16 @@ class WebGLErrorBoundary extends Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex h-full w-full flex-col items-center justify-center bg-[#020617] px-6 text-center text-slate-300">
-          <p className="font-mono text-xs tracking-wider text-cyan-400 uppercase">
-            WebGL Renderer Fallback
+        <div className="flex h-full w-full flex-col items-center justify-center bg-[#030406] px-6 text-center text-zinc-300">
+          <p className="font-mono text-[11px] tracking-[0.2em] text-zinc-500 uppercase">
+            WebGL Tidak Tersedia
           </p>
-          <h2 className="mt-2 text-lg font-semibold text-white">
-            Perangkat atau browser tidak mendukung WebGL 3D
+          <h2 className="mt-2 text-base font-medium text-white">
+            Browser atau GPU tidak mendukung akselerasi WebGL 3D
           </h2>
-          <p className="mt-1 max-w-md text-sm text-slate-400">
-            Coba aktifkan akselerasi hardware di pengaturan browser atau gunakan
-            mode kualitas Hemat.
+          <p className="mt-1 max-w-md text-xs text-zinc-400">
+            Aktifkan akselerasi hardware di pengaturan browser untuk membuka
+            tampilan 3D Anteroid.
           </p>
         </div>
       );
@@ -46,18 +46,16 @@ export function CosmosCanvas() {
 
   return (
     <WebGLErrorBoundary>
-      <div className="relative h-full w-full bg-[#020617]">
+      <div className="relative h-full w-full bg-[#030406]">
         <Canvas
-          camera={{ position: [0, 52, 98], fov: 45, near: 0.1, far: 1200 }}
+          camera={{ position: [0, 52, 98], fov: 42, near: 0.01, far: 4000 }}
           dpr={quality === "high" ? [1, 2] : [1, 1.25]}
           gl={{
             antialias: quality === "high",
+            logarithmicDepthBuffer: true,
             powerPreference: "high-performance",
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.05,
-          }}
-          onPointerMissed={() => {
-            // Tetap fokus pada objek terpilih bila user sekadar drag ruang kosong
+            toneMappingExposure: 1.0,
           }}
         >
           <AdaptiveDpr pixelated />

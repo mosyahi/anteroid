@@ -40,17 +40,47 @@ const SATELLITE_SEEDS: readonly SatelliteSeed[] = [
   {
     id: "iss",
     noradId: 25544,
-    name: "ISS (Stasiun Luar Angkasa)",
+    name: "ISS (Stasiun Luar Angkasa Internasional)",
     shortName: "ISS",
     operator: "NASA / ESA / JAXA / CSA / Roscosmos",
     orbitType: "LEO",
     isIndonesian: false,
-    accentColor: "#22d3ee",
-    role: "Laboratorium riset berawak di orbit rendah Bumi (~420 km).",
+    accentColor: "#e4e4e7",
+    role: "Laboratorium riset berawak di orbit rendah Bumi (~420 km, 15,5 orbit/hari).",
     fallbackTle1:
       "1 25544U 98067A   26341.00392604  .00009266  00000+0  17149-3 0  9997",
     fallbackTle2:
       "2 25544  51.6301 164.8181 0007336 102.8608 257.3201 15.49760093598546",
+  },
+  {
+    id: "hubble",
+    noradId: 20580,
+    name: "Teleskop Antariksa Hubble (HST)",
+    shortName: "Hubble",
+    operator: "NASA / ESA",
+    orbitType: "LEO",
+    isIndonesian: false,
+    accentColor: "#d4d4d8",
+    role: "Teleskop optik luar angkasa legendaris (~520 km) yang memotret galaksi jauh sejak 1990.",
+    fallbackTle1:
+      "1 20580U 90037B   26341.20317326  .00007859  00000+0  23546-3 0  9995",
+    fallbackTle2:
+      "2 20580  28.4751 336.4862 0001783 266.3241  93.7151 15.32541049815126",
+  },
+  {
+    id: "tiangong",
+    noradId: 48274,
+    name: "Stasiun Luar Angkasa Tiangong (CSS)",
+    shortName: "Tiangong",
+    operator: "CMSA (Tiongkok)",
+    orbitType: "LEO",
+    isIndonesian: false,
+    accentColor: "#cbd5e1",
+    role: "Stasiun luar angkasa modular berawak di orbit rendah Bumi (~390 km).",
+    fallbackTle1:
+      "1 48274U 21035A   26341.09707656  .00021241  00000+0  25736-3 0  9997",
+    fallbackTle2:
+      "2 48274  41.4711 351.1597 0007782 12.4612 347.6418 15.60109022320178",
   },
   {
     id: "satria-1",

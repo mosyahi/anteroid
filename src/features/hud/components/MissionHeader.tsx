@@ -1,23 +1,20 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import {
   Activity,
+  Check,
   Compass,
-  Eye,
   EyeOff,
   Film,
-  Flame,
-  Maximize2,
-  Minimize2,
   Moon,
-  Orbit,
-  Radar,
   Rocket,
   Search,
-  Sparkles,
+  SlidersHorizontal,
   Volume2,
   VolumeX,
 } from "lucide-react";
+import type { CosmicScale } from "@/features/cosmos-3d/data/deep-universe";
 import { useCosmosStore } from "@/features/cosmos-3d/store/useCosmosStore";
 
 interface MissionHeaderProps {
@@ -30,20 +27,13 @@ interface MissionHeaderProps {
   onOpenTelemetry: () => void;
 }
 
-function formatSimDate(timestampMs: number): string {
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    timeZone: "Asia/Jakarta",
-  }).format(new Date(timestampMs));
-}
+const SCALE_TABS: ReadonlyArray<{ id: CosmicScale; label: string }> = [
+  { id: "solar", label: "Tata Surya" },
+  { id: "milky-way", label: "Bima Sakti" },
+  { id: "universe", label: "Antar-Galaksi" },
+];
 
 export function MissionHeader({
-  mounted,
   audioEnabled,
   onToggleAudio,
   onOpenSearch,
@@ -51,250 +41,316 @@ export function MissionHeader({
   onOpenSky,
   onOpenTelemetry,
 }: MissionHeaderProps) {
-  const simulationTimeMs = useCosmosStore((s) => s.simulationTimeMs);
-  const isPlaying = useCosmosStore((s) => s.isPlaying);
-  const isLiveMode = useCosmosStore((s) => s.isLiveMode);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const cosmicScale = useCosmosStore((s) => s.cosmicScale);
   const showOrbits = useCosmosStore((s) => s.showOrbits);
   const showLabels = useCosmosStore((s) => s.showLabels);
+  const showSpacecraft = useCosmosStore((s) => s.showSpacecraft);
   const hudVisible = useCosmosStore((s) => s.hudVisible);
   const quality = useCosmosStore((s) => s.quality);
   const flightMode = useCosmosStore((s) => s.flightMode);
-  const selectedBodyId = useCosmosStore((s) => s.selectedBodyId);
-  const inspectorTab = useCosmosStore((s) => s.inspectorTab);
 
+  const setCosmicScale = useCosmosStore((s) => s.setCosmicScale);
   const toggleOrbits = useCosmosStore((s) => s.toggleOrbits);
   const toggleLabels = useCosmosStore((s) => s.toggleLabels);
+  const toggleSpacecraft = useCosmosStore((s) => s.toggleSpacecraft);
   const toggleHudVisible = useCosmosStore((s) => s.toggleHudVisible);
   const setQuality = useCosmosStore((s) => s.setQuality);
   const toggleFlightMode = useCosmosStore((s) => s.toggleFlightMode);
   const resetCameraOverview = useCosmosStore((s) => s.resetCameraOverview);
   const openEarthRadar = useCosmosStore((s) => s.openEarthRadar);
-  const openSolarWeather = useCosmosStore((s) => s.openSolarWeather);
 
-  const isLive = mounted && isLiveMode && isPlaying;
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    window.addEventListener("mousedown", onOutside);
+    return () => window.removeEventListener("mousedown", onOutside);
+  }, [menuOpen]);
 
   if (!hudVisible) {
     return (
-      <div className="pointer-events-none absolute top-4 right-4 z-30">
+      <div className="pointer-events-none fixed top-3 right-3 z-30">
         <button
           type="button"
           onClick={toggleHudVisible}
-          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/35 bg-slate-950/75 px-3 py-2 text-xs font-medium text-cyan-200 shadow-lg backdrop-blur-md transition hover:border-cyan-300/60 hover:text-white"
+          className="pointer-events-auto border border-white/15 bg-[#07080b]/85 px-3 py-1.5 font-mono text-[11px] text-zinc-200 backdrop-blur-md transition hover:border-white/40 hover:text-white"
         >
-          <Minimize2 className="h-3.5 w-3.5" />
-          Tampilkan HUD (H)
+          Tampilkan Panel (H)
         </button>
       </div>
     );
   }
 
   return (
-    <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-wrap items-start justify-between gap-2.5 p-3.5 sm:p-5">
-      {/* Brand + Ephemeris Status */}
-      <div className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-white/10 bg-slate-950/75 px-3.5 py-2 shadow-lg backdrop-blur-xl sm:px-4 sm:py-2.5">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee]" />
-            <h1 className="text-sm font-bold tracking-[0.22em] text-white uppercase">
-              ANTEROID
-            </h1>
-            <span className="hidden rounded bg-cyan-500/15 px-1.5 py-0.5 font-mono text-[10px] text-cyan-300 sm:inline">
-              MISSION HUD
-            </span>
-          </div>
-          <p className="mt-0.5 font-mono text-[11px] text-slate-400">
-            {mounted
-              ? `${formatSimDate(simulationTimeMs)} WIB`
-              : "Menyinkronkan ephemeris..."}
-            {mounted &&
-              (isLive ? (
-                <span className="ml-2 text-emerald-400">&bull; LIVE</span>
-              ) : !isPlaying ? (
-                <span className="ml-2 text-amber-300">&bull; JEDA</span>
-              ) : (
-                <span className="ml-2 text-cyan-300">&bull; TIME WARP</span>
-              ))}
-          </p>
-        </div>
-      </div>
-
-      {/* Action Controls */}
-      <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
-        {/* Deep Space Shortcuts */}
+    <header className="pointer-events-auto fixed inset-x-0 top-0 z-30 flex h-12 items-center justify-between border-b border-white/[0.08] bg-[#07080b]/82 px-3 backdrop-blur-md sm:px-5">
+      {/* Left: Wordmark + 3-Scale Switcher */}
+      <div className="flex h-full items-center gap-4 sm:gap-6">
         <button
           type="button"
-          onClick={openEarthRadar}
-          className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium backdrop-blur-md transition ${
-            selectedBodyId === "earth" && inspectorTab === "radar"
-              ? "border-rose-400/50 bg-rose-950/60 text-rose-100"
-              : "border-rose-400/30 bg-rose-950/40 text-rose-200 hover:border-rose-300/60 hover:bg-rose-900/50"
-          }`}
-          title="Fokus ke Bumi: Pelacak ISS, Satelit Indonesia & Radar Asteroid NASA"
+          onClick={resetCameraOverview}
+          className="text-xs font-semibold tracking-[0.28em] text-zinc-100 uppercase transition hover:text-white"
         >
-          <Radar className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Radar Bumi</span>
+          Anteroid
         </button>
 
+        <div className="hidden h-4 w-px bg-white/10 sm:block" />
+
+        <nav
+          aria-label="Skala Alam Semesta"
+          className="flex h-full items-center gap-1 sm:gap-2"
+        >
+          {SCALE_TABS.map((tab) => {
+            const active = cosmicScale === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setCosmicScale(tab.id)}
+                className={`relative flex h-full items-center px-2 text-xs transition sm:px-2.5 ${
+                  active
+                    ? "font-medium text-white"
+                    : "text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                {tab.label}
+                {active && (
+                  <span className="absolute inset-x-1 bottom-0 h-[1.5px] bg-zinc-100" />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      {/* Right: Restrained Instrument Actions */}
+      <div className="flex items-center gap-1 sm:gap-2">
         <button
           type="button"
-          onClick={openSolarWeather}
-          className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium backdrop-blur-md transition ${
-            selectedBodyId === "sun" && inspectorTab === "weather"
-              ? "border-amber-400/55 bg-amber-950/60 text-amber-100"
-              : "border-amber-400/30 bg-amber-950/35 text-amber-200 hover:border-amber-300/60 hover:bg-amber-900/45"
-          }`}
-          title="Fokus ke Matahari: Monitor Badai Matahari & Solar Flare (NASA DONKI)"
+          onClick={onOpenSearch}
+          className="inline-flex items-center gap-1.5 border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs text-zinc-300 transition hover:border-white/25 hover:text-white"
+          title="Cari planet, wahana, atau galaksi (/)"
         >
-          <Flame className="h-3.5 w-3.5" />
-          <span className="hidden xl:inline">Surya</span>
+          <Search className="h-3.5 w-3.5 text-zinc-400" />
+          <span className="hidden sm:inline">Cari</span>
+          <span className="hidden font-mono text-[10px] text-zinc-500 md:inline">
+            /
+          </span>
         </button>
 
         <button
           type="button"
           onClick={onOpenApod}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-400/30 bg-indigo-950/45 px-2.5 py-2 text-xs font-medium text-indigo-200 backdrop-blur-md transition hover:border-indigo-300/60 hover:bg-indigo-900/55"
-          title="APOD Cinema & Foto Bumi Utuh DSCOVR EPIC / EONET"
+          className="hidden items-center gap-1.5 px-2.5 py-1 text-xs text-zinc-400 transition hover:text-white md:inline-flex"
+          title="Foto Harian NASA (APOD) & Citra Bumi EPIC"
         >
           <Film className="h-3.5 w-3.5" />
-          <span className="hidden md:inline">APOD</span>
+          <span>Arsip APOD</span>
         </button>
 
         <button
           type="button"
           onClick={onOpenSky}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/30 bg-sky-950/45 px-2.5 py-2 text-xs font-medium text-sky-200 backdrop-blur-md transition hover:border-sky-300/60 hover:bg-sky-900/55"
-          title="Pemandu Langit Malam Indonesia: Fase Bulan, Gerhana & Hujan Meteor"
+          className="hidden items-center gap-1.5 px-2.5 py-1 text-xs text-zinc-400 transition hover:text-white lg:inline-flex"
+          title="Fase Bulan, Gerhana & Hujan Meteor Indonesia"
         >
           <Moon className="h-3.5 w-3.5" />
-          <span className="hidden lg:inline">Langit RI</span>
+          <span>Langit RI</span>
         </button>
 
         <button
           type="button"
-          onClick={toggleFlightMode}
-          className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium backdrop-blur-md transition ${
-            flightMode === "free-fly"
-              ? "border-cyan-300/60 bg-cyan-500/25 text-cyan-50 shadow-[0_0_15px_rgba(34,211,238,0.3)]"
-              : "border-white/10 bg-slate-950/75 text-slate-200 hover:border-cyan-400/40 hover:text-white"
-          }`}
-          title="Mode Pesawat Bebas WASD / Touch Joystick (pintasan: F)"
+          onClick={openEarthRadar}
+          className="hidden items-center gap-1.5 px-2.5 py-1 text-xs text-zinc-400 transition hover:text-white lg:inline-flex"
+          title="Satelit Indonesia, ISS & Radar Asteroid Dekat Bumi"
         >
-          <Rocket className="h-3.5 w-3.5" />
-          <span className="hidden lg:inline">Free-Fly</span>
+          <span>Radar Bumi</span>
         </button>
 
-        <button
-          type="button"
-          onClick={onOpenSearch}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/35 bg-cyan-950/50 px-2.5 py-2 text-xs font-medium text-cyan-100 backdrop-blur-md transition hover:border-cyan-300/60 hover:bg-cyan-900/60"
-          title="Cari & lompat ke objek langit (pintasan: /)"
-          aria-label="Cari Objek"
-        >
-          <Search className="h-3.5 w-3.5" />
-          <kbd className="hidden rounded border border-cyan-300/25 bg-slate-950/70 px-1 py-0.5 font-mono text-[10px] text-cyan-300 sm:inline">
-            /
-          </kbd>
-        </button>
-
-        {/* Compact Utility Icons */}
-        <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-slate-950/75 p-1 backdrop-blur-md">
+        {/* Clean Controls Popover */}
+        <div ref={menuRef} className="relative">
           <button
             type="button"
-            onClick={toggleOrbits}
-            className={`rounded-lg p-1.5 transition ${
-              showOrbits
-                ? "bg-cyan-500/20 text-cyan-200"
-                : "text-slate-400 hover:text-white"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 border px-2.5 py-1 text-xs transition ${
+              menuOpen
+                ? "border-white/35 bg-white/10 text-white"
+                : "border-white/10 bg-white/[0.03] text-zinc-300 hover:border-white/25 hover:text-white"
             }`}
-            title="Toggle garis orbit"
-            aria-label="Toggle garis orbit"
+            aria-expanded={menuOpen}
           >
-            <Orbit className="h-3.5 w-3.5" />
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            <span>Tampilan</span>
           </button>
 
-          <button
-            type="button"
-            onClick={toggleLabels}
-            className={`rounded-lg p-1.5 transition ${
-              showLabels
-                ? "bg-cyan-500/20 text-cyan-200"
-                : "text-slate-400 hover:text-white"
-            }`}
-            title="Toggle label 3D"
-            aria-label="Toggle label 3D"
-          >
-            {showLabels ? (
-              <Eye className="h-3.5 w-3.5" />
-            ) : (
-              <EyeOff className="h-3.5 w-3.5" />
-            )}
-          </button>
+          {menuOpen && (
+            <div className="absolute top-10 right-0 z-50 w-64 border border-white/15 bg-[#090a0e]/96 p-1.5 shadow-2xl backdrop-blur-xl">
+              <div className="px-2.5 py-1.5 font-mono text-[10px] tracking-widest text-zinc-500 uppercase">
+                Lapisan Visual
+              </div>
 
-          <button
-            type="button"
-            onClick={() => setQuality(quality === "high" ? "eco" : "high")}
-            className={`rounded-lg p-1.5 transition ${
-              quality === "high"
-                ? "bg-indigo-500/20 text-indigo-200"
-                : "bg-emerald-500/20 text-emerald-200"
-            }`}
-            title={`Kualitas Grafis: ${quality === "high" ? "Tinggi (klik untuk Hemat HP)" : "Hemat HP (klik untuk Tinggi)"}`}
-            aria-label="Ganti kualitas grafis"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-          </button>
+              <button
+                type="button"
+                onClick={toggleOrbits}
+                className="flex w-full items-center justify-between px-2.5 py-1.5 text-xs text-zinc-200 hover:bg-white/[0.06]"
+              >
+                <span>Garis Orbit &amp; Filamen</span>
+                {showOrbits && <Check className="h-3.5 w-3.5 text-zinc-100" />}
+              </button>
 
-          <button
-            type="button"
-            onClick={onToggleAudio}
-            className={`rounded-lg p-1.5 transition ${
-              audioEnabled
-                ? "bg-emerald-500/20 text-emerald-200"
-                : "text-slate-400 hover:text-white"
-            }`}
-            title={
-              audioEnabled
-                ? "Matikan ambient sound antariksa"
-                : "Nyalakan ambient sound antariksa"
-            }
-            aria-label="Toggle suara ambient antariksa"
-          >
-            {audioEnabled ? (
-              <Volume2 className="h-3.5 w-3.5" />
-            ) : (
-              <VolumeX className="h-3.5 w-3.5" />
-            )}
-          </button>
+              <button
+                type="button"
+                onClick={toggleLabels}
+                className="flex w-full items-center justify-between px-2.5 py-1.5 text-xs text-zinc-200 hover:bg-white/[0.06]"
+              >
+                <span>Label Objek 3D</span>
+                {showLabels && <Check className="h-3.5 w-3.5 text-zinc-100" />}
+              </button>
 
-          <button
-            type="button"
-            onClick={resetCameraOverview}
-            className="rounded-lg p-1.5 text-slate-300 transition hover:bg-white/10 hover:text-white"
-            title="Overview Tata Surya (Esc)"
-            aria-label="Overview Tata Surya"
-          >
-            <Compass className="h-3.5 w-3.5" />
-          </button>
+              <button
+                type="button"
+                onClick={toggleSpacecraft}
+                className="flex w-full items-center justify-between px-2.5 py-1.5 text-xs text-zinc-200 hover:bg-white/[0.06]"
+              >
+                <span>Wahana Antariksa Live</span>
+                {showSpacecraft && (
+                  <Check className="h-3.5 w-3.5 text-zinc-100" />
+                )}
+              </button>
 
-          <button
-            type="button"
-            onClick={onOpenTelemetry}
-            className="rounded-lg p-1.5 text-emerald-300 transition hover:bg-emerald-500/15"
-            title="Diagnostik Telemetri API NASA & ISS"
-            aria-label="Telemetri NASA"
-          >
-            <Activity className="h-3.5 w-3.5" />
-          </button>
+              <div className="my-1 border-t border-white/[0.08]" />
+              <div className="px-2.5 py-1.5 font-mono text-[10px] tracking-widest text-zinc-500 uppercase">
+                Navigasi &amp; Instrumen
+              </div>
 
-          <button
-            type="button"
-            onClick={toggleHudVisible}
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white"
-            title="Mode Sinematik: sembunyikan HUD (H)"
-            aria-label="Sembunyikan HUD"
-          >
-            <Maximize2 className="h-3.5 w-3.5" />
-          </button>
+              <button
+                type="button"
+                onClick={() => {
+                  toggleFlightMode();
+                  setMenuOpen(false);
+                }}
+                className="flex w-full items-center justify-between px-2.5 py-1.5 text-xs text-zinc-200 hover:bg-white/[0.06]"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Rocket className="h-3.5 w-3.5 text-zinc-400" />
+                  Mode Jelajah Bebas (F)
+                </span>
+                {flightMode === "free-fly" && (
+                  <Check className="h-3.5 w-3.5 text-zinc-100" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setQuality(quality === "high" ? "eco" : "high")
+                }
+                className="flex w-full items-center justify-between px-2.5 py-1.5 text-xs text-zinc-200 hover:bg-white/[0.06]"
+              >
+                <span>Resolusi Tekstur</span>
+                <span className="font-mono text-[10px] text-zinc-400">
+                  {quality === "high" ? "8K / Tinggi" : "2K / Hemat"}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onToggleAudio}
+                className="flex w-full items-center justify-between px-2.5 py-1.5 text-xs text-zinc-200 hover:bg-white/[0.06]"
+              >
+                <span className="inline-flex items-center gap-2">
+                  {audioEnabled ? (
+                    <Volume2 className="h-3.5 w-3.5 text-zinc-300" />
+                  ) : (
+                    <VolumeX className="h-3.5 w-3.5 text-zinc-500" />
+                  )}
+                  Audio Ambient
+                </span>
+                <span className="font-mono text-[10px] text-zinc-400">
+                  {audioEnabled ? "Aktif" : "Mati"}
+                </span>
+              </button>
+
+              <div className="my-1 border-t border-white/[0.08]" />
+
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenApod();
+                  setMenuOpen(false);
+                }}
+                className="flex w-full items-center gap-2 px-2.5 py-1.5 text-xs text-zinc-200 hover:bg-white/[0.06] md:hidden"
+              >
+                <Film className="h-3.5 w-3.5 text-zinc-400" />
+                Arsip APOD &amp; Mata Bumi
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenSky();
+                  setMenuOpen(false);
+                }}
+                className="flex w-full items-center gap-2 px-2.5 py-1.5 text-xs text-zinc-200 hover:bg-white/[0.06] lg:hidden"
+              >
+                <Moon className="h-3.5 w-3.5 text-zinc-400" />
+                Langit Malam Indonesia
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  openEarthRadar();
+                  setMenuOpen(false);
+                }}
+                className="flex w-full items-center gap-2 px-2.5 py-1.5 text-xs text-zinc-200 hover:bg-white/[0.06] lg:hidden"
+              >
+                <Compass className="h-3.5 w-3.5 text-zinc-400" />
+                Radar Bumi &amp; Satelit RI
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenTelemetry();
+                  setMenuOpen(false);
+                }}
+                className="flex w-full items-center gap-2 px-2.5 py-1.5 text-xs text-zinc-200 hover:bg-white/[0.06]"
+              >
+                <Activity className="h-3.5 w-3.5 text-zinc-400" />
+                Status API NASA &amp; Satelit
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  resetCameraOverview();
+                  setMenuOpen(false);
+                }}
+                className="flex w-full items-center gap-2 px-2.5 py-1.5 text-xs text-zinc-200 hover:bg-white/[0.06]"
+              >
+                <Compass className="h-3.5 w-3.5 text-zinc-400" />
+                Reset Kamera (Esc)
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  toggleHudVisible();
+                  setMenuOpen(false);
+                }}
+                className="flex w-full items-center gap-2 px-2.5 py-1.5 text-xs text-zinc-400 hover:bg-white/[0.06] hover:text-white"
+              >
+                <EyeOff className="h-3.5 w-3.5" />
+                Sembunyikan Panel (H)
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </header>

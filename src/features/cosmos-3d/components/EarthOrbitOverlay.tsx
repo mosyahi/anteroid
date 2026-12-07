@@ -17,6 +17,11 @@ import {
 } from "../lib/satellites";
 import { useCosmosStore } from "../store/useCosmosStore";
 import { useEarthRadarStore } from "../store/useEarthRadarStore";
+import {
+  CommSat3DModel,
+  Hubble3DModel,
+  Iss3DModel,
+} from "./SpacecraftModels";
 
 const EARTH_RADIUS = CELESTIAL_BODY_MAP.earth.visualRadius;
 const EARTH_TILT_RAD = THREE.MathUtils.degToRad(
@@ -63,7 +68,6 @@ function SatelliteNode({ sat }: { sat: SatelliteCatalogItem }) {
     [sat.tleLine1, sat.tleLine2, sat.orbitType]
   );
 
-  // Hitung posisi awal & perbarui secara real-time di useFrame
   useFrame(() => {
     const state = propagateSatelliteState(
       sat.tleLine1,
@@ -83,8 +87,8 @@ function SatelliteNode({ sat }: { sat: SatelliteCatalogItem }) {
       r
     );
     groupRef.current.position.set(x, y, z);
+    groupRef.current.lookAt(0, 0, 0);
 
-    // Beam vertikal menuju permukaan Indonesia untuk satelit GEO
     if (beamRef.current && sat.orbitType === "GEO") {
       const [sx, sy, sz] = geodeticToEarthLocal3D(
         state.latitude,
@@ -108,12 +112,12 @@ function SatelliteNode({ sat }: { sat: SatelliteCatalogItem }) {
       new THREE.BufferAttribute(new Float32Array(6), 3)
     );
     const mat = new THREE.LineBasicMaterial({
-      color: sat.accentColor,
+      color: "#a1a1aa",
       transparent: true,
-      opacity: 0.4,
+      opacity: 0.3,
     });
     return new THREE.Line(geo, mat);
-  }, [sat.accentColor, sat.orbitType]);
+  }, [sat.orbitType]);
 
   useEffect(() => {
     return () => {
@@ -128,79 +132,73 @@ function SatelliteNode({ sat }: { sat: SatelliteCatalogItem }) {
 
   return (
     <>
-      {/* Lintasan Orbit Satelit (hanya gambar cincin GEO sekali lewat SATRIA-1 agar tidak tumpang tindih) */}
       {(sat.orbitType === "LEO" || sat.id === "satria-1") &&
         trackPoints.length > 1 && (
           <Line
             points={trackPoints}
-            color={sat.orbitType === "GEO" ? "#475569" : sat.accentColor}
-            lineWidth={isSelected ? 1.8 : sat.id === "iss" ? 1.4 : 0.9}
+            color={
+              sat.orbitType === "GEO"
+                ? "#3f3f46"
+                : isSelected
+                  ? "#f4f4f5"
+                  : "#71717a"
+            }
+            lineWidth={isSelected ? 1.5 : sat.id === "iss" ? 1.15 : 0.75}
             transparent
             opacity={
               sat.orbitType === "GEO"
-                ? 0.28
+                ? 0.25
                 : isSelected
-                  ? 0.9
+                  ? 0.85
                   : sat.id === "iss"
-                    ? 0.72
-                    : 0.48
+                    ? 0.62
+                    : 0.4
             }
           />
         )}
 
-      {/* Garis sinyal satelit GEO menuju wilayah Nusantara */}
       {beamObject && <primitive ref={beamRef} object={beamObject} />}
 
-      {/* Marker 3D Satelit */}
-      <group ref={groupRef}>
-        <mesh
-          onClick={(e) => {
-            e.stopPropagation();
-            setSelectedSatelliteId(isSelected ? null : sat.id);
-          }}
-          onPointerOver={(e) => {
-            e.stopPropagation();
-            document.body.style.cursor = "pointer";
-          }}
-          onPointerOut={() => {
-            document.body.style.cursor = "auto";
-          }}
-        >
-          <octahedronGeometry args={[sat.id === "iss" ? 0.068 : 0.052, 0]} />
-          <meshBasicMaterial color={sat.accentColor} toneMapped={false} />
-        </mesh>
-
-        {/* Pendaran kecil di sekitar satelit */}
-        <mesh scale={isSelected ? 2.4 : 1.7}>
-          <sphereGeometry args={[0.052, 12, 12]} />
-          <meshBasicMaterial
-            color={sat.accentColor}
-            transparent
-            opacity={isSelected ? 0.45 : 0.22}
-            depthWrite={false}
-          />
-        </mesh>
+      <group
+        ref={groupRef}
+        onClick={(e) => {
+          e.stopPropagation();
+          setSelectedSatelliteId(isSelected ? null : sat.id);
+        }}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          document.body.style.cursor = "pointer";
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = "auto";
+        }}
+      >
+        {/* Model 3D Wahana Asli */}
+        {sat.id === "iss" ? (
+          <Iss3DModel scale={0.55} />
+        ) : sat.id === "hubble" ? (
+          <Hubble3DModel scale={0.52} />
+        ) : (
+          <CommSat3DModel scale={0.48} />
+        )}
 
         {showLabels && (
           <Html
-            position={[0, 0.13, 0]}
+            position={[0, 0.14, 0]}
             center
-            distanceFactor={8}
+            distanceFactor={8.5}
             zIndexRange={[12, 0]}
           >
             <button
               type="button"
               onClick={() => setSelectedSatelliteId(isSelected ? null : sat.id)}
-              className={`pointer-events-auto whitespace-nowrap rounded-full border px-1.5 py-0.5 font-mono text-[9px] font-semibold backdrop-blur-md transition ${
+              className={`pointer-events-auto whitespace-nowrap border px-1.5 py-0.5 font-mono text-[8.5px] tracking-wider uppercase transition ${
                 isSelected
-                  ? "border-white/80 bg-slate-900/95 text-white shadow-lg"
-                  : "border-white/20 bg-slate-950/75 text-slate-100 hover:border-cyan-300/60"
+                  ? "border-white/80 bg-[#090a0e]/95 text-white"
+                  : "border-white/20 bg-[#090a0e]/75 text-zinc-200 hover:border-white/50 hover:text-white"
               }`}
-              style={{
-                borderColor: isSelected ? sat.accentColor : undefined,
-              }}
             >
-              {sat.isIndonesian ? "🇮🇩 " : ""}
+              {sat.isIndonesian ? "ID · " : ""}
               {sat.shortName}
             </button>
           </Html>
@@ -221,45 +219,36 @@ function NeoAsteroidMarker({ asteroid }: { asteroid: AsteroidItem }) {
   const isHazardous = asteroid.isPotentiallyHazardous;
 
   const { position, radiusScale } = useMemo(() => {
-    // Petakan jarak bulan (LD) ke skala logaritmik di luar orbit Bulan (2.6)
     const ld = Math.max(asteroid.missDistanceLunar, 0.4);
-    const radarDist = Math.min(
-      3.15 + Math.log10(ld + 1) * 2.25,
-      7.9
-    );
-
+    const radarDist = Math.min(3.15 + Math.log10(ld + 1) * 2.25, 7.9);
     const azimuth = hashStringToUnit(`${asteroid.id}-az`) * Math.PI * 2;
     const elevation =
       (hashStringToUnit(`${asteroid.id}-el`) - 0.5) * (Math.PI * 0.42);
-
     const cosEl = Math.cos(elevation);
     const pos: Vec3Tuple = [
       Math.cos(azimuth) * cosEl * radarDist,
       Math.sin(elevation) * radarDist,
       Math.sin(azimuth) * cosEl * radarDist,
     ];
-
     const diam = Math.max(asteroid.diameterMeters.avg, 5);
     const scale = THREE.MathUtils.clamp(
-      0.045 + Math.log10(diam) * 0.028,
-      0.055,
-      0.135
+      0.045 + Math.log10(diam) * 0.026,
+      0.052,
+      0.13
     );
-
     return { position: pos, radiusScale: scale };
   }, [asteroid.diameterMeters.avg, asteroid.id, asteroid.missDistanceLunar]);
 
-  const color = isHazardous ? "#fb7185" : "#34d399";
+  const color = isHazardous ? "#e11d48" : "#a1a1aa";
 
   return (
     <group>
-      {/* Garis vektor pendekatan asteroid menuju Bumi */}
       <Line
         points={[[0, 0, 0], position]}
         color={color}
-        lineWidth={isSelected ? 1.5 : 0.75}
+        lineWidth={isSelected ? 1.3 : 0.65}
         transparent
-        opacity={isSelected ? 0.78 : isHazardous ? 0.34 : 0.16}
+        opacity={isSelected ? 0.72 : isHazardous ? 0.34 : 0.14}
       />
 
       <group position={position}>
@@ -278,20 +267,19 @@ function NeoAsteroidMarker({ asteroid }: { asteroid: AsteroidItem }) {
         >
           <dodecahedronGeometry args={[radiusScale, 0]} />
           <meshStandardMaterial
-            color={isHazardous ? "#f43f5e" : "#94a3b8"}
-            emissive={color}
-            emissiveIntensity={isSelected ? 1.4 : isHazardous ? 0.85 : 0.35}
-            roughness={0.85}
+            color={isHazardous ? "#b91c1c" : "#78716c"}
+            roughness={0.92}
+            metalness={0.08}
           />
         </mesh>
 
         {(isHazardous || isSelected) && (
           <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[radiusScale * 1.45, radiusScale * 1.9, 24]} />
+            <ringGeometry args={[radiusScale * 1.45, radiusScale * 1.85, 24]} />
             <meshBasicMaterial
               color={color}
               transparent
-              opacity={isSelected ? 0.9 : 0.55}
+              opacity={isSelected ? 0.85 : 0.55}
               side={THREE.DoubleSide}
               depthWrite={false}
             />
@@ -310,16 +298,16 @@ function NeoAsteroidMarker({ asteroid }: { asteroid: AsteroidItem }) {
               onClick={() =>
                 setSelectedAsteroidId(isSelected ? null : asteroid.id)
               }
-              className={`pointer-events-auto whitespace-nowrap rounded-md border px-1.5 py-0.5 font-mono text-[9px] font-medium backdrop-blur-md transition ${
+              className={`pointer-events-auto whitespace-nowrap border px-1.5 py-0.5 font-mono text-[8.5px] tracking-wider uppercase transition ${
                 isSelected
-                  ? "border-cyan-300 bg-slate-950/95 text-cyan-100 shadow-lg"
+                  ? "border-white/80 bg-[#090a0e]/95 text-white"
                   : isHazardous
-                    ? "border-rose-400/50 bg-rose-950/80 text-rose-100"
-                    : "border-emerald-400/40 bg-slate-950/80 text-emerald-200"
+                    ? "border-rose-500/60 bg-[#090a0e]/85 text-rose-200"
+                    : "border-white/25 bg-[#090a0e]/80 text-zinc-200"
               }`}
             >
-              {isHazardous ? "⚠ " : ""}
-              {asteroid.name} ({asteroid.missDistanceLunar} LD)
+              {isHazardous ? "PHA · " : ""}
+              {asteroid.name}
             </button>
           </Html>
         )}
@@ -333,6 +321,7 @@ export function EarthOrbitOverlay() {
   const radarFrameRef = useRef<THREE.Group>(null);
 
   const selectedBodyId = useCosmosStore((s) => s.selectedBodyId);
+  const showSpacecraft = useCosmosStore((s) => s.showSpacecraft);
   const satellites = useEarthRadarStore((s) => s.satellites);
   const asteroidsData = useEarthRadarStore((s) => s.asteroidsData);
   const showEarthSatellites = useEarthRadarStore((s) => s.showEarthSatellites);
@@ -348,11 +337,12 @@ export function EarthOrbitOverlay() {
   }, [isEarthFocused, loadEarthRadarData]);
 
   const radarRings = useMemo(
-    () => [
-      { radius: 3.6, label: "5 LD" },
-      { radius: 5.5, label: "20 LD" },
-      { radius: 7.4, label: "60 LD" },
-    ].map((ring) => ({ ...ring, points: createCirclePoints(ring.radius) })),
+    () =>
+      [
+        { radius: 3.6, label: "5 LD" },
+        { radius: 5.5, label: "20 LD" },
+        { radius: 7.4, label: "60 LD" },
+      ].map((ring) => ({ ...ring, points: createCirclePoints(ring.radius) })),
     []
   );
 
@@ -362,7 +352,6 @@ export function EarthOrbitOverlay() {
 
     if (earthSpinFrameRef.current) {
       earthSpinFrameRef.current.position.copy(earthPos);
-      // Ikuti kemiringan sumbu & rotasi harian Bumi agar satelit GEO terkunci di atas Nusantara
       earthSpinFrameRef.current.rotation.set(0, 0, EARTH_TILT_RAD);
       earthSpinFrameRef.current.rotateY(
         computeSpinAngleRad("earth", simulationClock.currentMs)
@@ -380,8 +369,7 @@ export function EarthOrbitOverlay() {
 
   return (
     <>
-      {/* Layer 1: Satelit ISS & Satelit Indonesia (Frame Rotasi Bumi) */}
-      {showEarthSatellites && (
+      {showSpacecraft && showEarthSatellites && (
         <group ref={earthSpinFrameRef}>
           {satellites.map((sat) => (
             <SatelliteNode key={sat.id} sat={sat} />
@@ -389,17 +377,16 @@ export function EarthOrbitOverlay() {
         </group>
       )}
 
-      {/* Layer 2: Radar Asteroid Dekat Bumi NASA NeoWs */}
       {showAsteroidRadar && (
         <group ref={radarFrameRef}>
           {radarRings.map((ring) => (
             <Line
               key={ring.label}
               points={ring.points}
-              color="#0ea5e9"
-              lineWidth={0.65}
+              color="#52525b"
+              lineWidth={0.6}
               transparent
-              opacity={0.2}
+              opacity={0.22}
             />
           ))}
 

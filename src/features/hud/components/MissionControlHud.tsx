@@ -143,7 +143,7 @@ export function MissionControlHud() {
 
       <ObjectInspectorDrawer />
 
-      <TimeControlDock />
+      <TimeControlDock mounted={mounted} />
 
       <QuickSearchModal
         open={searchOpen}

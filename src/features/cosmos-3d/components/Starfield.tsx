@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
 
 interface StarfieldProps {
   count: number;
+  showMilkyWayPanorama?: boolean;
 }
 
 function seededRandom(seed: number): () => number {
@@ -16,58 +17,104 @@ function seededRandom(seed: number): () => number {
   };
 }
 
-export function Starfield({ count }: StarfieldProps) {
+function MilkyWayPanorama() {
+  const texture = useTexture("/textures/milky_way.jpg");
+
+  const configuredTexture = useMemo(() => {
+    const tex = texture.clone();
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.needsUpdate = true;
+    return tex;
+  }, [texture]);
+
+  useEffect(() => {
+    return () => configuredTexture.dispose();
+  }, [configuredTexture]);
+
+  return (
+    <mesh rotation={[0.42, 0.8, 0.25]} frustumCulled={false}>
+      <sphereGeometry args={[1450, 48, 32]} />
+      <meshBasicMaterial
+        map={configuredTexture}
+        side={THREE.BackSide}
+        color="#8a96a8"
+        transparent
+        opacity={0.42}
+        depthWrite={false}
+        toneMapped={false}
+      />
+    </mesh>
+  );
+}
+
+const STAR_VERTEX_SHADER = `
+  attribute float aSize;
+  attribute vec3 aColor;
+  varying vec3 vColor;
+  void main() {
+    vColor = aColor;
+    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+    gl_PointSize = clamp(aSize * (340.0 / -mvPosition.z), 0.9, 3.8);
+    gl_Position = projectionMatrix * mvPosition;
+  }
+`;
+
+const STAR_FRAGMENT_SHADER = `
+  varying vec3 vColor;
+  void main() {
+    float dist = length(gl_PointCoord - vec2(0.5));
+    if (dist > 0.5) discard;
+    float alpha = pow(1.0 - dist * 2.0, 2.2);
+    gl_FragColor = vec4(vColor, alpha);
+  }
+`;
+
+export function Starfield({
+  count,
+  showMilkyWayPanorama = true,
+}: StarfieldProps) {
   const pointsRef = useRef<THREE.Points>(null);
 
   const geometry = useMemo(() => {
     const rand = seededRandom(20261207);
     const positions = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
+    const sizes = new Float32Array(count);
 
+    // Spektrum suhu bintang realistis (O/B biru pucat, A/F putih, G kuning pucat, K/M oranye lembut)
     const palette = [
-      new THREE.Color("#dbeafe"), // biru-putih terang
-      new THREE.Color("#f8fafc"), // putih
-      new THREE.Color("#fef3c7"), // kuning hangat
-      new THREE.Color("#fed7aa"), // oranye lembut
-      new THREE.Color("#93c5fd"), // biru muda
+      new THREE.Color("#cad8ff"),
+      new THREE.Color("#f8fafc"),
+      new THREE.Color("#fff4e0"),
+      new THREE.Color("#ffd9b3"),
+      new THREE.Color("#dbeafe"),
     ];
 
     for (let i = 0; i < count; i++) {
-      const inGalacticBand = rand() < 0.35;
-      const radius = 260 + rand() * 340;
+      const radius = 520 + rand() * 780;
       const theta = rand() * Math.PI * 2;
+      const phi = Math.acos(2 * rand() - 1);
 
-      let phi: number;
-      if (inGalacticBand) {
-        // Pita Bima Sakti tipis sedikit miring
-        const bandSpread = (rand() - 0.5) * 0.34;
-        phi = Math.PI / 2 + bandSpread;
-      } else {
-        phi = Math.acos(2 * rand() - 1);
-      }
-
-      const x = radius * Math.sin(phi) * Math.cos(theta);
-      const y = radius * Math.cos(phi);
-      const z = radius * Math.sin(phi) * Math.sin(theta);
-
-      // Miringkan sedikit bidang galaksi agar natural
-      const tilt = 0.42;
-      const cosT = Math.cos(tilt);
-      const sinT = Math.sin(tilt);
-      positions[i * 3] = x;
-      positions[i * 3 + 1] = y * cosT - z * sinT;
-      positions[i * 3 + 2] = y * sinT + z * cosT;
+      positions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+      positions[i * 3 + 1] = radius * Math.cos(phi);
+      positions[i * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta);
 
       const baseColor = palette[Math.floor(rand() * palette.length)];
-      const brightness = 0.45 + rand() * 0.55;
+      const mag = Math.pow(rand(), 2.2);
+      const brightness = 0.32 + mag * 0.68;
       colors[i * 3] = baseColor.r * brightness;
       colors[i * 3 + 1] = baseColor.g * brightness;
       colors[i * 3 + 2] = baseColor.b * brightness;
+
+      sizes[i] = 0.9 + Math.pow(rand(), 4.5) * 3.2;
     }
 
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    geo.setAttribute("aColor", new THREE.BufferAttribute(colors, 3));
+    geo.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
     return geo;
   }, [count]);
 
@@ -77,22 +124,18 @@ export function Starfield({ count }: StarfieldProps) {
     };
   }, [geometry]);
 
-  useFrame((_, delta) => {
-    if (pointsRef.current) {
-      pointsRef.current.rotation.y += delta * 0.0025;
-    }
-  });
-
   return (
-    <points ref={pointsRef} geometry={geometry} frustumCulled={false}>
-      <pointsMaterial
-        size={1.25}
-        sizeAttenuation
-        vertexColors
-        transparent
-        opacity={0.92}
-        depthWrite={false}
-      />
-    </points>
+    <group>
+      {showMilkyWayPanorama && <MilkyWayPanorama />}
+      <points ref={pointsRef} geometry={geometry} frustumCulled={false}>
+        <shaderMaterial
+          vertexShader={STAR_VERTEX_SHADER}
+          fragmentShader={STAR_FRAGMENT_SHADER}
+          transparent
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </points>
+    </group>
   );
 }
