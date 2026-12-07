@@ -3,6 +3,7 @@
 import {
   ChevronLeft,
   ChevronRight,
+  Flame,
   Images,
   Info,
   Radar,
@@ -20,6 +21,7 @@ import {
 import { EarthRadarPanel } from "./EarthRadarPanel";
 import { NasaBodyGallery } from "./NasaBodyGallery";
 import { PlanetSimulator } from "./PlanetSimulator";
+import { SolarWeatherPanel } from "./SolarWeatherPanel";
 
 const EARTH_DIAMETER_KM = 12_742;
 
@@ -35,6 +37,7 @@ export function ObjectInspectorDrawer() {
 
   const target = getFocusTargetInfo(selectedBodyId);
   const isEarth = selectedBodyId === "earth";
+  const isSun = selectedBodyId === "sun";
   const currentIdx = ALL_FOCUS_TARGETS.findIndex(
     (item) => item.id === selectedBodyId
   );
@@ -63,11 +66,18 @@ export function ObjectInspectorDrawer() {
         { id: "simulator", label: "Simulasi", icon: Sliders },
         { id: "gallery", label: "NASA", icon: Images },
       ]
-    : [
-        { id: "facts", label: "Fakta", icon: Info },
-        { id: "simulator", label: "Simulasi", icon: Sliders },
-        { id: "gallery", label: "Arsip NASA", icon: Images },
-      ];
+    : isSun
+      ? [
+          { id: "facts", label: "Fakta", icon: Info },
+          { id: "weather", label: "Surya", icon: Flame },
+          { id: "simulator", label: "Simulasi", icon: Sliders },
+          { id: "gallery", label: "NASA", icon: Images },
+        ]
+      : [
+          { id: "facts", label: "Fakta", icon: Info },
+          { id: "simulator", label: "Simulasi", icon: Sliders },
+          { id: "gallery", label: "Arsip NASA", icon: Images },
+        ];
 
   return (
     <aside
@@ -132,7 +142,7 @@ export function ObjectInspectorDrawer() {
         {/* Tab Bar */}
         <div
           className={`mt-3.5 grid gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1 ${
-            isEarth ? "grid-cols-4" : "grid-cols-3"
+            isEarth || isSun ? "grid-cols-4" : "grid-cols-3"
           }`}
         >
           {tabs.map((tab) => {
@@ -235,6 +245,8 @@ export function ObjectInspectorDrawer() {
         )}
 
         {activeTab === "radar" && isEarth && <EarthRadarPanel />}
+
+        {activeTab === "weather" && isSun && <SolarWeatherPanel />}
 
         {activeTab === "simulator" && <PlanetSimulator target={target} />}
 

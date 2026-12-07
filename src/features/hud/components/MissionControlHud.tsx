@@ -1,10 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { ALL_FOCUS_TARGETS } from "@/features/cosmos-3d/data/solar-system";
 import { useCosmosStore } from "@/features/cosmos-3d/store/useCosmosStore";
 import { ApiTelemetryPanel } from "@/features/nasa/components/ApiTelemetryPanel";
+import { spaceAmbientEngine } from "../lib/ambientAudio";
+import { ApodCinemaModal } from "./ApodCinemaModal";
+import { FreeFlyOverlay } from "./FreeFlyOverlay";
+import { IndonesiaSkyModal } from "./IndonesiaSkyModal";
 import { MissionHeader } from "./MissionHeader";
 import { ObjectInspectorDrawer } from "./ObjectInspectorDrawer";
 import { QuickSearchModal } from "./QuickSearchModal";
@@ -13,19 +17,38 @@ import { TimeControlDock } from "./TimeControlDock";
 export function MissionControlHud() {
   const [mounted, setMounted] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [apodOpen, setApodOpen] = useState(false);
+  const [skyOpen, setSkyOpen] = useState(false);
   const [telemetryOpen, setTelemetryOpen] = useState(false);
+  const [audioEnabled, setAudioEnabled] = useState(false);
 
   const togglePlay = useCosmosStore((s) => s.togglePlay);
   const toggleHudVisible = useCosmosStore((s) => s.toggleHudVisible);
+  const toggleFlightMode = useCosmosStore((s) => s.toggleFlightMode);
   const resetCameraOverview = useCosmosStore((s) => s.resetCameraOverview);
   const selectBody = useCosmosStore((s) => s.selectBody);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setMounted(true), 0);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      spaceAmbientEngine.stop();
+    };
+  }, []);
+
+  const handleToggleAudio = useCallback(() => {
+    if (spaceAmbientEngine.active) {
+      spaceAmbientEngine.stop();
+      setAudioEnabled(false);
+    } else {
+      const started = spaceAmbientEngine.start();
+      setAudioEnabled(started);
+    }
   }, []);
 
   useEffect(() => {
+    const anyModalOpen = searchOpen || apodOpen || skyOpen || telemetryOpen;
+
     const onKeyDown = (e: KeyboardEvent) => {
       const isInputFocused =
         e.target instanceof HTMLInputElement ||
@@ -42,6 +65,14 @@ export function MissionControlHud() {
           setSearchOpen(false);
           return;
         }
+        if (apodOpen) {
+          setApodOpen(false);
+          return;
+        }
+        if (skyOpen) {
+          setSkyOpen(false);
+          return;
+        }
         if (telemetryOpen) {
           setTelemetryOpen(false);
           return;
@@ -50,18 +81,23 @@ export function MissionControlHud() {
         return;
       }
 
-      if (isInputFocused || searchOpen || telemetryOpen) return;
+      if (isInputFocused || anyModalOpen) return;
 
+      const keyLower = e.key.toLowerCase();
       if (e.key === "/") {
         e.preventDefault();
         setSearchOpen(true);
       } else if (e.code === "Space") {
         e.preventDefault();
         togglePlay();
-      } else if (e.key.toLowerCase() === "h") {
+      } else if (keyLower === "h") {
         toggleHudVisible();
+      } else if (keyLower === "f") {
+        toggleFlightMode();
       } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-        const current = useCosmosStore.getState().selectedBodyId;
+        const state = useCosmosStore.getState();
+        if (state.flightMode === "free-fly") return;
+        const current = state.selectedBodyId;
         const idx = current
           ? ALL_FOCUS_TARGETS.findIndex((t) => t.id === current)
           : -1;
@@ -80,10 +116,13 @@ export function MissionControlHud() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
+    apodOpen,
     resetCameraOverview,
     searchOpen,
     selectBody,
+    skyOpen,
     telemetryOpen,
+    toggleFlightMode,
     toggleHudVisible,
     togglePlay,
   ]);
@@ -92,9 +131,15 @@ export function MissionControlHud() {
     <>
       <MissionHeader
         mounted={mounted}
+        audioEnabled={audioEnabled}
+        onToggleAudio={handleToggleAudio}
         onOpenSearch={() => setSearchOpen(true)}
+        onOpenApod={() => setApodOpen(true)}
+        onOpenSky={() => setSkyOpen(true)}
         onOpenTelemetry={() => setTelemetryOpen(true)}
       />
+
+      <FreeFlyOverlay />
 
       <ObjectInspectorDrawer />
 
@@ -104,6 +149,10 @@ export function MissionControlHud() {
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
       />
+
+      <ApodCinemaModal open={apodOpen} onClose={() => setApodOpen(false)} />
+
+      <IndonesiaSkyModal open={skyOpen} onClose={() => setSkyOpen(false)} />
 
       {/* Modal Telemetri NASA API (Step 1) */}
       {telemetryOpen && (

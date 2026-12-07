@@ -9,6 +9,7 @@ import { useCosmosStore } from "../store/useCosmosStore";
 import { AsteroidBelt } from "./AsteroidBelt";
 import { CameraRig } from "./CameraRig";
 import { EarthOrbitOverlay } from "./EarthOrbitOverlay";
+import { FreeFlyControls } from "./FreeFlyControls";
 import { PlanetMesh } from "./PlanetMesh";
 import { Starfield } from "./Starfield";
 import { SunMesh } from "./SunMesh";
@@ -49,6 +50,7 @@ function SimulationTicker() {
 
 export function SolarSystemScene() {
   const quality = useCosmosStore((s) => s.quality);
+  const flightMode = useCosmosStore((s) => s.flightMode);
   const orbitingBodies = CELESTIAL_BODIES.filter((b) => b.id !== "sun");
 
   return (
@@ -72,7 +74,7 @@ export function SolarSystemScene() {
 
       <AsteroidBelt count={quality === "high" ? 2000 : 750} />
 
-      <CameraRig />
+      {flightMode === "free-fly" ? <FreeFlyControls /> : <CameraRig />}
 
       {quality === "high" && (
         <EffectComposer multisampling={0}>
